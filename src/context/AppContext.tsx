@@ -48,32 +48,7 @@ import {
   calculateQuickDISCScores,
   createShuffledOptionOrders,
 } from '../services/discScoring';
-import { onAuthStateChanged, signInWithPopup, signOut, User as FirebaseUser } from 'firebase/auth';
 import { useI18n } from '../i18n/I18nContext';
-import { auth, googleProvider } from '../services/firebase';
-import {
-  acceptTeamRequestInCloud,
-  createTeamInCloud,
-  createTeamRequestInCloud,
-  isCloudAuthActive,
-  loadCloudUserBundle,
-  saveDISCAssessmentToCloud,
-  savePeerReviewToCloud,
-  savePulseResponseToCloud,
-  saveTeamMessageToCloud,
-  subscribeToCloudAccount,
-  subscribeToCloudRequests,
-  subscribeToCloudTeams,
-  subscribeToCoursePublicProfiles,
-  subscribeToTeamMessages,
-  updateTeamLinksInCloud,
-  updateTeamRequestStatusInCloud,
-  upsertCouponToCloud,
-  upsertCourseEnrollmentToCloud,
-  upsertPassportToCloud,
-  upsertPublicProfile,
-  upsertUserPrivateAccount,
-} from '../services/firestoreSync';
 
 export interface ToastItem {
   id: string;
@@ -117,11 +92,7 @@ interface AppContextValue {
   getUserEnrollment: (courseId: string, userId?: string) => CourseEnrollment | undefined;
   getUserTeamInCourse: (courseId: string, userId?: string) => Team | undefined;
 
-  // Auth A & Cloud Sync
-  firebaseUser: FirebaseUser | null;
-  authReady: boolean;
-  cloudSyncing: boolean;
-  signInWithGoogle: () => Promise<ActionResult<UserAccount>>;
+  // Auth A
   loginWithEmail: (email: string) => ActionResult<UserAccount>;
   registerAccount: (input: {
     fullName: string;
@@ -355,10 +326,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [selectedCourseId, setSelectedCourseId] = useState<string>('course_mis302');
   const [quickDemoMode, setQuickDemoMode] = useState<boolean>(false);
   const [toasts, setToasts] = useState<ToastItem[]>([]);
-  const [firebaseUser, setFirebaseUser] = useState<FirebaseUser | null>(null);
-  const [authReady, setAuthReady] = useState<boolean>(false);
-  const [cloudSyncing, setCloudSyncing] = useState<boolean>(false);
-  const [cloudMemberTeamIds, setCloudMemberTeamIds] = useState<string[]>([]);
 
   const dbRef = useRef<DemoDatabase>(db);
   dbRef.current = db;
@@ -382,314 +349,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       // ignore quota errors
     }
   }, [db]);
-
-  // Listen to Firebase Auth state
-  useEffect(() => {
-    const unsub = onAuthStateChanged(auth, (fbUser) => {
-      setFirebaseUser(fbUser);
-      if (!fbUser) setCloudMemberTeamIds([]);
-      setAuthReady(true);
-    });
-    return () => unsub();
-  }, []);
-
-  // Hydrate & subscribe to Firestore ONLY when auth is ready and user is authenticated
-  useEffect(() => {
-    if (!authReady || !firebaseUser || !firebaseUser.emailVerified) return;
-    const uid = firebaseUser.uid;
-    let active = true;
-
-    void (async () => {
-      try {
-        setCloudSyncing(true);
-        const bundle = await loadCloudUserBundle(uid);
-        if (!active || !bundle.account) return;
-        setDb((prev) => {
-          const nextUsers = { ...prev.users, [uid]: bundle.account! };
-          const nextProfiles = bundle.profile
-            ? { ...prev.profiles, [uid]: { ...(prev.profiles[uid] || bundle.profile), ...bundle.profile } }
-            : prev.profiles;
-          const nextAssessments = bundle.assessment
-            ? { ...prev.assessments, [uid]: bundle.assessment }
-            : prev.assessments;
-          const existingEnrKeys = new Set(bundle.enrollments.map((e) => `${e.courseId}_${e.userId}`));
-          const mergedEnrollments = [
-            ...prev.enrollments.filter((e) => !existingEnrKeys.has(`${e.courseId}_${e.userId}`)),
-            ...bundle.enrollments,
-          ];
-          const nextCoupons =
-            bundle.coupons.length > 0 ? { ...prev.coupons, [uid]: bundle.coupons } : prev.coupons;
-          const nextTeams = { ...prev.teams };
-          bundle.teams.forEach(({ team: t }) => {
-            nextTeams[t.teamId] = { ...(nextTeams[t.teamId] || t), ...t };
-          });
-          return {
-            ...prev,
-            users: nextUsers,
-            profiles: nextProfiles,
-            assessments: nextAssessments,
-            enrollments: mergedEnrollments,
-            coupons: nextCoupons,
-            teams: nextTeams,
-          };
-        });
-      } catch (err) {
-        console.error('Failed to hydrate cloud bundle:', err);
-      } finally {
-        if (active) setCloudSyncing(false);
-      }
-    })();
-
-    const unsubAccount = subscribeToCloudAccount(uid, (patch) => {
-      setDb((prev) => {
-        const existing = prev.users[uid];
-        if (!existing) return prev;
-        return {
-          ...prev,
-          users: {
-            ...prev.users,
-            [uid]: { ...existing, ...patch },
-          },
-        };
-      });
-    });
-
-    // Real-time multi-user listener: other students enrolled in the active course
-    const unsubCourseProfiles = subscribeToCoursePublicProfiles(selectedCourseId, (students) => {
-      setDb((prev) => {
-        const nextUsers = { ...prev.users };
-        const nextProfiles = { ...prev.profiles };
-        const nextEnrollments = [...prev.enrollments];
-
-        students.forEach(({ userId, profile, enrollment }) => {
-          // Never overwrite the current user's full private account info
-          if (!nextUsers[userId]) {
-            const now = new Date().toISOString();
-            nextUsers[userId] = {
-              userId,
-              email: '',
-              emailVerified: true,
-              fullName: profile.anonymousId,
-              studentId: '',
-              department: profile.department,
-              academicYear: profile.academicYear,
-              anonymousId: profile.anonymousId,
-              preferredLanguage: 'zh-TW',
-              profileCompleted: true,
-              accountStatus: 'active',
-              points: 0,
-              blockedUserIds: [],
-              createdAt: now,
-              updatedAt: now,
-            };
-          } else if (userId !== uid) {
-            nextUsers[userId] = {
-              ...nextUsers[userId],
-              department: profile.department,
-              academicYear: profile.academicYear,
-              anonymousId: profile.anonymousId,
-            };
-          }
-
-          nextProfiles[userId] = {
-            ...(nextProfiles[userId] || profile),
-            ...profile,
-            customSkills: nextProfiles[userId]?.customSkills || [],
-            languageCertificates: nextProfiles[userId]?.languageCertificates || [],
-            portfolioLinks: nextProfiles[userId]?.portfolioLinks || [],
-            coursework: nextProfiles[userId]?.coursework || [],
-            positiveBadges: nextProfiles[userId]?.positiveBadges || [],
-          };
-
-          const existingIdx = nextEnrollments.findIndex(
-            (e) => e.courseId === enrollment.courseId && e.userId === userId
-          );
-          if (existingIdx >= 0) {
-            const existingEnr = nextEnrollments[existingIdx];
-            nextEnrollments[existingIdx] = {
-              ...existingEnr,
-              weeklyCommitment: enrollment.weeklyCommitment ?? existingEnr.weeklyCommitment,
-              primaryGoal: enrollment.primaryGoal ?? existingEnr.primaryGoal,
-              preferredMeetingType: enrollment.preferredMeetingType ?? existingEnr.preferredMeetingType,
-              openToInvitations: existingEnr.currentTeamId ? false : enrollment.openToInvitations,
-            };
-          } else {
-            nextEnrollments.push(enrollment);
-          }
-        });
-
-        return {
-          ...prev,
-          users: nextUsers,
-          profiles: nextProfiles,
-          enrollments: nextEnrollments,
-        };
-      });
-    });
-
-    // Real-time multi-user listener: recruiting teams & teams the user belongs to
-    const unsubTeams = subscribeToCloudTeams(uid, (records) => {
-      const myCloudTeams = records.filter((r) => r.memberIds.includes(uid)).map((r) => r.team.teamId);
-      setCloudMemberTeamIds(myCloudTeams);
-
-      setDb((prev) => {
-        const nextTeams = { ...prev.teams };
-        const nextUsers = { ...prev.users };
-        const nextMemberships = [...prev.memberships];
-        const nextEnrollments = [...prev.enrollments];
-        const nextConversations = { ...prev.conversations };
-
-        records.forEach(({ team, memberIds, memberNames }) => {
-          nextTeams[team.teamId] = {
-            ...(nextTeams[team.teamId] || team),
-            ...team,
-            requiredSkills: nextTeams[team.teamId]?.requiredSkills || team.requiredSkills,
-            openRoles: nextTeams[team.teamId]?.openRoles || team.openRoles,
-          };
-
-          // Sync confirmed memberships & reveal real teammate names from Master-Gated members subcollection
-          memberIds.forEach((mUid) => {
-            const realName = memberNames[mUid];
-            if (realName && mUid !== uid) {
-              if (nextUsers[mUid]) {
-                nextUsers[mUid] = { ...nextUsers[mUid], fullName: realName };
-              } else {
-                const now = new Date().toISOString();
-                nextUsers[mUid] = {
-                  userId: mUid,
-                  email: '',
-                  emailVerified: true,
-                  fullName: realName,
-                  studentId: '',
-                  department: 'MIS',
-                  academicYear: 'junior',
-                  anonymousId: `Candidate #${mUid.slice(0, 4).toUpperCase()}`,
-                  preferredLanguage: 'zh-TW',
-                  profileCompleted: true,
-                  accountStatus: 'active',
-                  points: 0,
-                  blockedUserIds: [],
-                  createdAt: now,
-                  updatedAt: now,
-                };
-              }
-            }
-
-            const hasMem = nextMemberships.some(
-              (m) => m.teamId === team.teamId && m.userId === mUid && m.membershipStatus === 'CONFIRMED'
-            );
-            if (!hasMem) {
-              nextMemberships.push({
-                membershipId: `mem_${team.teamId}_${mUid}`,
-                teamId: team.teamId,
-                courseId: team.courseId,
-                userId: mUid,
-                membershipStatus: 'CONFIRMED',
-                isLeader: mUid === team.leaderId,
-                assignedRoles: mUid === team.leaderId ? ['scrum_pm'] : ['data_analyst'],
-                joinedAt: team.createdAt,
-              });
-            }
-
-            // Update enrollment to reflect active team membership
-            const enrIdx = nextEnrollments.findIndex(
-              (e) => e.courseId === team.courseId && e.userId === mUid
-            );
-            if (enrIdx >= 0) {
-              nextEnrollments[enrIdx] = {
-                ...nextEnrollments[enrIdx],
-                currentTeamId: team.teamId,
-                openToInvitations: false,
-              };
-            }
-          });
-
-          // Ensure team conversation exists with up-to-date participants
-          const convId = `conv_${team.teamId}`;
-          const existingConv = nextConversations[convId];
-          nextConversations[convId] = {
-            conversationId: convId,
-            conversationType: 'team',
-            teamId: team.teamId,
-            participantIds: Array.from(new Set([...(existingConv?.participantIds || []), ...memberIds])),
-            createdAt: existingConv?.createdAt || team.createdAt,
-          };
-        });
-
-        return {
-          ...prev,
-          teams: nextTeams,
-          users: nextUsers,
-          memberships: nextMemberships,
-          enrollments: nextEnrollments,
-          conversations: nextConversations,
-        };
-      });
-    });
-
-    // Real-time multi-user listener: bilateral invitations & applications
-    const unsubRequests = subscribeToCloudRequests(uid, (cloudRequests) => {
-      setDb((prev) => {
-        const cloudIds = new Set(cloudRequests.map((r) => r.requestId));
-        const localOnly = prev.requests.filter((r) => !cloudIds.has(r.requestId));
-        const mergedCloud = cloudRequests.map((cr) => {
-          const prevReq = prev.requests.find((r) => r.requestId === cr.requestId);
-          if (!prevReq) return cr;
-          const keepLocalAutoReply =
-            cr.status === 'PENDING' && (prevReq.status === 'ACCEPTED' || prevReq.status === 'DECLINED');
-          return {
-            ...prevReq,
-            status: keepLocalAutoReply ? prevReq.status : cr.status,
-            respondedAt: keepLocalAutoReply
-              ? prevReq.respondedAt
-              : cr.respondedAt ?? prevReq.respondedAt,
-          };
-        });
-        return {
-          ...prev,
-          requests: [...mergedCloud, ...localOnly],
-        };
-      });
-    });
-
-    return () => {
-      active = false;
-      unsubAccount();
-      unsubCourseProfiles();
-      unsubTeams();
-      unsubRequests();
-    };
-  }, [authReady, firebaseUser, selectedCourseId]);
-
-  // Real-time multi-user listener: shared team chat messages for all cloud teams the user belongs to
-  const cloudTeamsKey = cloudMemberTeamIds.slice().sort().join(',');
-  useEffect(() => {
-    if (!authReady || !firebaseUser || !firebaseUser.emailVerified || cloudMemberTeamIds.length === 0) return;
-    const uid = firebaseUser.uid;
-    const unsubs = cloudMemberTeamIds.map((teamId) =>
-      subscribeToTeamMessages(uid, teamId, (cloudMsgs) => {
-        const convId = `conv_${teamId}`;
-        setDb((prev) => {
-          const existing = prev.messages[convId] || [];
-          const cloudIds = new Set(cloudMsgs.map((m) => m.messageId));
-          const systemOrLocal = existing.filter((m) => m.senderId === 'system' || !cloudIds.has(m.messageId));
-          const combined = [...systemOrLocal, ...cloudMsgs].sort((a, b) =>
-            a.createdAt.localeCompare(b.createdAt)
-          );
-          return {
-            ...prev,
-            messages: {
-              ...prev.messages,
-              [convId]: combined,
-            },
-          };
-        });
-      })
-    );
-    return () => {
-      unsubs.forEach((u) => u());
-    };
-  }, [authReady, firebaseUser, cloudTeamsKey]);
 
   // Sync user.preferredLanguage when language changes
   useEffect(() => {
@@ -814,174 +473,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   // =========================================================================
   // AUTH ACTIONS
   // =========================================================================
-  const signInWithGoogle = useCallback(async (): Promise<ActionResult<UserAccount>> => {
-    try {
-      setCloudSyncing(true);
-      const cred = await signInWithPopup(auth, googleProvider);
-      const fbUser = cred.user;
-      const uid = fbUser.uid;
-
-      const bundle = await loadCloudUserBundle(uid);
-      const now = new Date().toISOString();
-
-      if (bundle.account) {
-        const loadedUser = bundle.account;
-        setDb((prev) => {
-          const nextProfiles = bundle.profile
-            ? { ...prev.profiles, [uid]: { ...(prev.profiles[uid] || bundle.profile), ...bundle.profile } }
-            : prev.profiles;
-          const nextAssessments = bundle.assessment
-            ? { ...prev.assessments, [uid]: bundle.assessment }
-            : prev.assessments;
-          const existingEnrKeys = new Set(bundle.enrollments.map((e) => `${e.courseId}_${e.userId}`));
-          const mergedEnrollments = [
-            ...prev.enrollments.filter((e) => !existingEnrKeys.has(`${e.courseId}_${e.userId}`)),
-            ...bundle.enrollments,
-          ];
-          const nextCoupons =
-            bundle.coupons.length > 0
-              ? { ...prev.coupons, [uid]: bundle.coupons }
-              : {
-                  ...prev.coupons,
-                  [uid]: (prev.coupons['u_mary'] || []).map((c) => ({
-                    ...c,
-                    couponId: `cpn_aptcafe_${uid.slice(0, 8)}`,
-                    status: 'AVAILABLE' as const,
-                  })),
-                };
-          const nextTeams = { ...prev.teams };
-          bundle.teams.forEach(({ team: t }) => {
-            nextTeams[t.teamId] = { ...(nextTeams[t.teamId] || t), ...t };
-          });
-          return {
-            ...prev,
-            currentUserId: uid,
-            users: { ...prev.users, [uid]: loadedUser },
-            profiles: nextProfiles,
-            assessments: nextAssessments,
-            enrollments: mergedEnrollments,
-            coupons: nextCoupons,
-            teams: nextTeams,
-          };
-        });
-        return { ok: true, data: loadedUser };
-      }
-
-      // First-time Google user: bootstrap account, profile, default MIS302 enrollment & Apt. Cafe voucher in Cloud Firestore
-      const existingAnon = new Set(Object.values(db.users).map((u) => u.anonymousId));
-      const anonymousId = generateAnonymousId(existingAnon);
-      const newUser: UserAccount = {
-        userId: uid,
-        email: fbUser.email || `${uid.slice(0, 8)}@nccu.edu.tw`,
-        emailVerified: true,
-        fullName: fbUser.displayName || 'NCCU Student',
-        studentId: '',
-        department: 'MIS',
-        academicYear: 'junior',
-        anonymousId,
-        preferredLanguage: lang,
-        profileCompleted: false,
-        accountStatus: 'active',
-        points: INITIAL_WELCOME_DP,
-        blockedUserIds: [],
-        createdAt: now,
-        updatedAt: now,
-      };
-      const newProfile: PublicProfile = {
-        userId: uid,
-        anonymousId,
-        department: 'MIS',
-        academicYear: 'junior',
-        primaryDISC: null,
-        secondaryDISC: null,
-        hardSkillIds: [],
-        softSkillIds: [],
-        topSkillIds: [],
-        customSkills: [],
-        languageCertificates: [],
-        portfolioLinks: [],
-        coursework: [],
-        positiveBadges: [],
-        completedProjectCount: 0,
-      };
-      const defaultEnrollment: CourseEnrollment = {
-        enrollmentId: `enr_course_mis302_${uid}`,
-        courseId: 'course_mis302',
-        userId: uid,
-        enrollmentVerified: true,
-        preferredMeetingTimes: [],
-        openToInvitations: true,
-        preferencesCompleted: false,
-        currentTeamId: null,
-      };
-      const defaultCoupon = {
-        couponId: `cpn_aptcafe_${uid.slice(0, 8)}`,
-        merchantNameZh: '小公寓咖啡',
-        merchantNameEn: 'Apt. Cafe',
-        titleZh: '第一次實體開會飲品 9 折券',
-        titleEn: '10% Off Drinks for Your First In-Person Team Meeting',
-        discountLabelZh: '9 折優惠',
-        discountLabelEn: '10% OFF',
-        rulesZh: '限 2 人以上同組組員同行出示，每組限用一次。',
-        rulesEn: 'Valid for 2+ teammates meeting together in person. One use per team.',
-        expirationAt: '2026-12-31',
-        redemptionCode: 'NCCU-APTCAFE-8821',
-        status: 'AVAILABLE' as const,
-        isDemo: true as const,
-      };
-
-      await Promise.all([
-        upsertUserPrivateAccount(uid, newUser, true),
-        upsertPublicProfile(uid, newProfile, true),
-        upsertCourseEnrollmentToCloud(uid, defaultEnrollment),
-        upsertCouponToCloud(uid, defaultCoupon),
-      ]);
-
-      setDb((prev) => ({
-        ...prev,
-        currentUserId: uid,
-        users: { ...prev.users, [uid]: newUser },
-        profiles: { ...prev.profiles, [uid]: newProfile },
-        dpTransactions: {
-          ...(prev.dpTransactions || {}),
-          [uid]: [
-            {
-              txId: `dp_welcome_${Date.now()}`,
-              userId: uid,
-              type: 'WELCOME_BONUS',
-              amount: INITIAL_WELCOME_DP,
-              descriptionZh: '首次註冊登入贈送 100 DP（僅限首次）',
-              descriptionEn: 'One-time 100 DP welcome bonus on first sign-up',
-              createdAt: now,
-            },
-          ],
-        },
-        enrollments: [
-          ...prev.enrollments.filter((e) => !(e.courseId === 'course_mis302' && e.userId === uid)),
-          defaultEnrollment,
-        ],
-        coupons: {
-          ...prev.coupons,
-          [uid]: [defaultCoupon],
-        },
-      }));
-
-      return { ok: true, data: newUser };
-    } catch (err) {
-      console.error('Google Sign-In failed:', err);
-      const code = (err as { code?: string })?.code || '';
-      if (code === 'auth/popup-blocked') {
-        return { ok: false, errorKey: 'auth.googlePopupBlocked' };
-      }
-      if (code === 'auth/unauthorized-domain') {
-        return { ok: false, errorKey: 'auth.googleUnauthorizedDomain' };
-      }
-      return { ok: false, errorKey: 'auth.googleSignInError' };
-    } finally {
-      setCloudSyncing(false);
-    }
-  }, [db.users, lang]);
-
   const loginWithEmail = useCallback((email: string): ActionResult<UserAccount> => {
     const clean = email.trim().toLowerCase();
     if (!clean.endsWith('@nccu.edu.tw')) {
@@ -1182,9 +673,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   }, []);
 
   const logout = useCallback(() => {
-    if (auth.currentUser) {
-      void signOut(auth);
-    }
     setDb((prev) => ({ ...prev, currentUserId: null }));
   }, []);
 
@@ -1271,26 +759,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         },
       };
     });
-      if (isCloudAuthActive(uid)) {
-        const existingProfile = db.profiles[uid];
-        void saveDISCAssessmentToCloud(uid, assessment);
-        if (existingProfile) {
-          void upsertPublicProfile(
-            uid,
-            {
-              ...existingProfile,
-              primaryDISC: assessment.primaryType,
-              secondaryDISC: assessment.secondaryType,
-              isMixedDISC: assessment.isMixed,
-              discNormalized: assessment.normalizedScores,
-            },
-            true
-          );
-        }
-      }
       return { ok: true };
     },
-    [db.currentUserId, db.assessmentDrafts, db.profiles]
+    [db.currentUserId, db.assessmentDrafts]
   );
 
   const saveSkillsAndPortfolio = useCallback(
@@ -1321,10 +792,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           portfolioLinks: input.portfolioLinks,
           coursework: input.coursework,
         };
-        if (isCloudAuthActive(uid)) {
-          void upsertUserPrivateAccount(uid, updatedUser, true);
-          void upsertPublicProfile(uid, updatedProfile, true);
-        }
         return {
           ...prev,
           users: {
@@ -1380,18 +847,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
                 currentTeamId: null,
               },
             ];
-        const updatedEnrollment = enrollments.find((e) => e.courseId === courseId && e.userId === uid);
-        if (updatedEnrollment && isCloudAuthActive(uid)) {
-          void upsertCourseEnrollmentToCloud(uid, updatedEnrollment);
-          if (prev.profiles[uid]) {
-            void upsertPublicProfile(uid, prev.profiles[uid], updatedEnrollment.openToInvitations, {
-              activeCourseId: courseId,
-              weeklyCommitment: updatedEnrollment.weeklyCommitment,
-              primaryGoal: updatedEnrollment.primaryGoal,
-              preferredMeetingType: updatedEnrollment.preferredMeetingType,
-            });
-          }
-        }
         return { ...prev, enrollments };
       });
     },
@@ -1409,13 +864,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         }
         return e;
       });
-      const updated = nextEnrollments.find((e) => e.courseId === courseId && e.userId === uid);
-      if (updated && isCloudAuthActive(uid)) {
-        void upsertCourseEnrollmentToCloud(uid, updated);
-        if (prev.profiles[uid]) {
-          void upsertPublicProfile(uid, prev.profiles[uid], updated.openToInvitations);
-        }
-      }
       return {
         ...prev,
         enrollments: nextEnrollments,
@@ -1527,21 +975,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         },
       }));
 
-      if (isCloudAuthActive(uid)) {
-        const leaderName = db.users[uid]?.fullName || 'Team Leader';
-        void createTeamInCloud(uid, newTeam, leaderName);
-        const enr = db.enrollments.find((e) => e.courseId === input.courseId && e.userId === uid);
-        if (enr) {
-          void upsertCourseEnrollmentToCloud(uid, { ...enr, currentTeamId: teamId, openToInvitations: false });
-        }
-        if (db.profiles[uid]) {
-          void upsertPublicProfile(uid, db.profiles[uid], false, { activeCourseId: input.courseId });
-        }
-      }
-
       return { ok: true, data: newTeam };
     },
-    [db.currentUserId, db.memberships, db.users, db.enrollments, db.profiles]
+    [db.currentUserId, db.memberships]
   );
 
   // =========================================================================
@@ -1831,9 +1267,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       };
 
       setDb((prev) => ({ ...prev, requests: [req, ...prev.requests] }));
-      if (isCloudAuthActive(uid)) {
-        void createTeamRequestInCloud(uid, req);
-      }
       scheduleRequestAutoReply(req.requestId);
       return { ok: true, data: req };
     },
@@ -1902,9 +1335,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       };
 
       setDb((prev) => ({ ...prev, requests: [req, ...prev.requests] }));
-      if (isCloudAuthActive(uid)) {
-        void createTeamRequestInCloud(uid, req);
-      }
       scheduleRequestAutoReply(req.requestId);
       return { ok: true, data: req };
     },
@@ -2071,41 +1501,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         };
       });
 
-      const activeUid = db.currentUserId;
-      if (activeUid && isCloudAuthActive(activeUid)) {
-        const joiningName =
-          req.requestType === 'INVITATION'
-            ? db.users[activeUid]?.fullName || db.users[activeUid]?.anonymousId || 'Member'
-            : candidateUser?.fullName || candidateUser?.anonymousId || 'Member';
-        void acceptTeamRequestInCloud(activeUid, req, joiningName);
-        if (req.requestType === 'INVITATION') {
-          const myEnr = db.enrollments.find((e) => e.courseId === req.courseId && e.userId === activeUid);
-          if (myEnr) {
-            void upsertCourseEnrollmentToCloud(activeUid, {
-              ...myEnr,
-              currentTeamId: team.teamId,
-              openToInvitations: false,
-            });
-          }
-          if (db.profiles[activeUid]) {
-            void upsertPublicProfile(activeUid, db.profiles[activeUid], false, {
-              activeCourseId: req.courseId,
-            });
-          }
-        }
-      }
-
       return { ok: true, data: { teamId: team.teamId, isFull: willBeFull, directConvId } };
     },
-    [db.currentUserId, db.requests, db.teams, db.memberships, db.users, db.enrollments, db.profiles]
+    [db.requests, db.teams, db.memberships, db.users]
   );
 
   const declineRequest = useCallback((requestId: string): ActionResult => {
     const nowIso = new Date().toISOString();
     setDb((prev) => {
-      if (prev.currentUserId && isCloudAuthActive(prev.currentUserId)) {
-        void updateTeamRequestStatusInCloud(prev.currentUserId, requestId, 'DECLINED');
-      }
       return {
         ...prev,
         requests: prev.requests.map((r) =>
@@ -2126,9 +1529,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
     const nowIso = new Date().toISOString();
     setDb((prev) => {
-      if (prev.currentUserId && isCloudAuthActive(prev.currentUserId)) {
-        void updateTeamRequestStatusInCloud(prev.currentUserId, requestId, 'WITHDRAWN');
-      }
       return {
         ...prev,
         requests: prev.requests.map((r) =>
@@ -2261,30 +1661,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           },
         };
       });
-      if (isCloudAuthActive(uid)) {
-        const conv = db.conversations[conversationId];
-        if (conv && conv.conversationType === 'team') {
-          const senderName = db.users[uid]?.fullName || 'Member';
-          void saveTeamMessageToCloud(
-            uid,
-            conv.teamId,
-            msg.messageId,
-            senderName,
-            msg.textContent || attachment?.name || '...',
-            conv.participantIds,
-            attachment?.name
-          );
-        }
-      }
     },
-    [db.currentUserId, db.conversations, db.users]
+    [db.currentUserId]
   );
 
   const updateTeamShortcuts = useCallback((teamId: string, teamsLink?: string, driveLink?: string) => {
     setDb((prev) => {
-      if (prev.currentUserId && isCloudAuthActive(prev.currentUserId)) {
-        void updateTeamLinksInCloud(prev.currentUserId, teamId, teamsLink, driveLink);
-      }
       return {
         ...prev,
         teams: {
@@ -2491,19 +1873,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           optionalSuggestion: payload.optionalSuggestion?.trim() || undefined,
           submittedAt: nowIso,
         };
-        if (isCloudAuthActive(uid)) {
-          const progressScore = payload.progressResponse === 'on_track' ? 5 : payload.progressResponse === 'slightly_delayed' ? 3 : 1;
-          const commScore = payload.communicationResponse === 'very_smooth' ? 5 : payload.communicationResponse === 'still_adjusting' ? 3 : 1;
-          void savePulseResponseToCloud(
-            uid,
-            teamId,
-            response.responseId,
-            commScore,
-            progressScore,
-            progressScore,
-            response.optionalSuggestion
-          );
-        }
         const teamName = prev.teams[teamId]?.teamName || teamId;
         const prevTxs = prev.dpTransactions?.[uid] || [];
         return {
@@ -2583,9 +1952,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           ),
         },
       }));
-      if (isCloudAuthActive(uid)) {
-        void upsertCouponToCloud(uid, { ...target, status: 'REDEEMED' });
-      }
       return { ok: true };
     },
     [db.currentUserId, db.coupons, db.users]
@@ -2713,23 +2079,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           };
         }
 
-        if (isCloudAuthActive(uid)) {
-          reviews.forEach((r) => {
-            void savePeerReviewToCloud(
-              uid,
-              teamId,
-              `rev_${teamId}_${r.revieweeId}`,
-              r.revieweeId,
-              r.willingnessToCollaborate,
-              r.positiveBadgeIds,
-              r.ghostingReport,
-              r.deliveryReport,
-              r.privateComment
-            );
-          });
-          void upsertPassportToCloud(uid, newPassport, false);
-        }
-
         return {
           ...prev,
           profiles: nextProfiles,
@@ -2778,9 +2127,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         ...p,
         sharingVisibility: (p.sharingVisibility === 'public_link' ? 'private' : 'public_link') as 'private' | 'public_link',
       };
-      if (prev.currentUserId && isCloudAuthActive(prev.currentUserId)) {
-        void upsertPassportToCloud(prev.currentUserId, updated, false);
-      }
       return {
         ...prev,
         passports: {
@@ -3858,13 +3204,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         };
       });
 
-      if (firebaseUser && uid === firebaseUser.uid) {
-        void upsertUserPrivateAccount(uid, { ...curUser, points: newBalance, updatedAt: nowIso }, false);
-      }
-
       return { ok: true, data: { addedDP, newBalance } };
     },
-    [db.currentUserId, db.users, firebaseUser]
+    [db.currentUserId, db.users]
   );
 
   const redeemPersonalPerk = useCallback(
@@ -3929,14 +3271,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         };
       });
 
-      if (firebaseUser && uid === firebaseUser.uid) {
-        void upsertUserPrivateAccount(uid, { ...user, points: newBalance, updatedAt: nowIso }, false);
-        void upsertCouponToCloud(uid, newCoupon);
-      }
-
       return { ok: true, data: newCoupon };
     },
-    [db.currentUserId, db.users, firebaseUser]
+    [db.currentUserId, db.users]
   );
 
   const getCourseMatchingFee = useCallback(
@@ -4019,13 +3356,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         };
       });
 
-      if (feeDP > 0 && firebaseUser && uid === firebaseUser.uid) {
-        void upsertUserPrivateAccount(uid, { ...user, points: newBalance, updatedAt: nowIso }, false);
-      }
-
       return { ok: true, data: { chargedDP: feeDP } };
     },
-    [db.courses, db.currentUserId, db.users, firebaseUser, getCourseMatchingFee]
+    [db.courses, db.currentUserId, db.users, getCourseMatchingFee]
   );
 
   const getMyDPTransactions = useCallback((): DPTransaction[] => {
@@ -4056,10 +3389,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     getConfirmedMembers,
     getUserEnrollment,
     getUserTeamInCourse,
-    firebaseUser,
-    authReady,
-    cloudSyncing,
-    signInWithGoogle,
     loginWithEmail,
     registerAccount,
     verifyCurrentUserEmailDemo,

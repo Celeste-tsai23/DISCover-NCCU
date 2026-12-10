@@ -29,7 +29,7 @@ import {
 /** A1: Login Page (/login) */
 export const LoginPage: React.FC = () => {
   const navigate = useNavigate();
-  const { loginWithEmail, signInWithGoogle, cloudSyncing, setQuickDemoMode, pushToast } = useApp();
+  const { loginWithEmail, setQuickDemoMode, pushToast } = useApp();
   const { lang, t } = useI18n();
 
   const [email, setEmail] = useState('111306082@nccu.edu.tw');
@@ -79,89 +79,6 @@ export const LoginPage: React.FC = () => {
       </div>
 
       <Card className="p-6">
-        {typeof navigator !== 'undefined' &&
-          /\b(Line|FBAN|FBAV|Instagram|MicroMessenger)\b/i.test(navigator.userAgent) && (
-            <div className="mb-4 p-3 rounded-xl bg-[#FFF6EB] border border-[#F2D3A8] text-[12px] text-[#8A530B] leading-relaxed">
-              {lang === 'zh-TW'
-                ? '偵測到你正在 LINE / IG 內建瀏覽器中開啟，若要使用 Google 登入，請點選右上角選單選擇「以預設瀏覽器（Safari / Chrome）開啟」。'
-                : 'Opened in an in-app browser (LINE/IG/FB). For Google Sign-In, please open this link in Safari or Chrome.'}
-            </div>
-          )}
-        <button
-          type="button"
-          disabled={cloudSyncing}
-          onClick={async () => {
-            setError('');
-            const res = await signInWithGoogle();
-            if (!res.ok || !res.data) {
-              if (res.errorKey === 'auth.googlePopupBlocked') {
-                setError(
-                  lang === 'zh-TW'
-                    ? '瀏覽器阻擋了 Google 登入彈出視窗，請允許彈出視窗或改用 Safari / Chrome 開啟後再試。'
-                    : 'Your browser blocked the Google Sign-In popup. Please allow popups or open in Safari/Chrome.'
-                );
-              } else if (res.errorKey === 'auth.googleUnauthorizedDomain') {
-                setError(
-                  lang === 'zh-TW'
-                    ? '目前的網域尚未加入 Firebase 授權網域，請從分享頁連結開啟或檢查 Firebase Auth 設定。'
-                    : 'This domain is not authorized for Google Sign-In in Firebase Auth settings.'
-                );
-              } else {
-                setError(
-                  lang === 'zh-TW'
-                    ? 'Google 登入未完成或已取消；若使用 LINE / IG 開啟，請先切換到 Safari / Chrome 再試一次。'
-                    : 'Google Sign-In was cancelled or failed. If using an in-app browser, please open in Safari or Chrome.'
-                );
-              }
-              return;
-            }
-            pushToast(
-              lang === 'zh-TW'
-                ? '已透過 Google 帳號登入並連線至雲端資料庫！'
-                : 'Signed in with Google and synced to Cloud Firestore!',
-              'success'
-            );
-            navigate(res.data.profileCompleted ? '/courses' : '/onboarding');
-          }}
-          className="w-full min-h-[48px] px-4 py-2.5 rounded-[14px] bg-white hover:bg-[#FAF7F2] border border-[#E8E2D8] hover:border-[#C05252]/40 shadow-sm flex items-center justify-center gap-3 text-[15px] font-bold text-[#1E1917] transition-colors cursor-pointer disabled:opacity-60"
-        >
-          <svg className="w-5 h-5 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
-            <path
-              fill="#4285F4"
-              d="M23.49 12.27c0-.79-.07-1.54-.2-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"
-            />
-            <path
-              fill="#34A853"
-              d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96H1.29v3.09C3.26 21.3 7.31 24 12 24z"
-            />
-            <path
-              fill="#FBBC05"
-              d="M5.27 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.98-3.09z"
-            />
-            <path
-              fill="#EA4335"
-              d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"
-            />
-          </svg>
-          <span>
-            {cloudSyncing
-              ? lang === 'zh-TW'
-                ? '正在連線雲端資料庫…'
-                : 'Connecting to cloud database...'
-              : lang === 'zh-TW'
-              ? '使用 Google 帳號登入（雲端同步）'
-              : 'Continue with Google (Cloud Sync)'}
-          </span>
-        </button>
-
-        <div className="flex items-center gap-3 my-5">
-          <div className="h-px flex-1 bg-[#E8E2D8]" />
-          <span className="text-[12px] font-semibold text-[#736B63]">
-            {lang === 'zh-TW' ? '或使用政大校園信箱登入' : 'or sign in with NCCU email'}
-          </span>
-          <div className="h-px flex-1 bg-[#E8E2D8]" />
-        </div>
-
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
             <label htmlFor="login-email" className="block text-[13px] font-bold text-[#1E1917] mb-1.5">
