@@ -915,19 +915,21 @@ export const TeamChatPage: React.FC = () => {
   };
 
   return (
-    <div className="flex flex-col h-[calc(100dvh-2.5rem)] max-h-[860px] bg-white rounded-[22px] border border-[#E8E2D8] shadow-card overflow-hidden">
+    <div className="flex flex-col h-[100dvh] sm:h-[calc(100dvh-3rem)] sm:max-h-[860px] w-full bg-white sm:rounded-[22px] sm:border sm:border-[#E8E2D8] sm:shadow-card overflow-hidden">
       {/* Top Chat Bar */}
-      <div className="px-4 py-3 bg-white border-b border-[#E8E2D8] flex items-center justify-between gap-2 shrink-0">
-        <div className="flex items-center gap-2.5 min-w-0">
+      <div className="px-3 sm:px-4 py-2.5 sm:py-3 bg-white border-b border-[#E8E2D8] flex items-center justify-between gap-2 shrink-0">
+        <div className="flex items-center gap-2 sm:gap-2.5 min-w-0 flex-1">
           <button
             type="button"
             onClick={() => navigate('/my-teams')}
-            className="min-h-[36px] px-3 py-1 rounded-full bg-[#F6EEE0] hover:bg-[#EDE2D0] text-[12px] font-bold text-[#1E1917] cursor-pointer shrink-0"
+            aria-label={t('common.back')}
+            className="h-9 min-w-[36px] px-2 sm:px-3 rounded-full bg-[#F6EEE0] hover:bg-[#EDE2D0] text-[12px] font-bold text-[#1E1917] inline-flex items-center justify-center gap-1 cursor-pointer shrink-0"
           >
-            ← {t('common.back')}
+            <ChevronLeft className="w-4 h-4 shrink-0" />
+            <span className="hidden sm:inline">{t('common.back')}</span>
           </button>
-          <div className="min-w-0">
-            <h1 className="text-[16px] font-bold text-[#1E1917] truncate">
+          <div className="min-w-0 flex-1">
+            <h1 className="text-[15px] sm:text-[16px] font-bold text-[#1E1917] truncate">
               {team.teamName}{' '}
               <span className="text-[12px] font-semibold text-[#C05252] tabular-nums">
                 ({members.length}/{team.capacity})
@@ -939,7 +941,7 @@ export const TeamChatPage: React.FC = () => {
           </div>
         </div>
 
-        <div className="flex items-center gap-1.5 shrink-0">
+        <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
           <button
             type="button"
             onClick={() => navigate(`/teams/${team.teamId}/members`)}
@@ -968,8 +970,8 @@ export const TeamChatPage: React.FC = () => {
       </div>
 
       {/* AI Consensus Helper Consent Bar (explicit opt-in required for chat analysis) */}
-      <div className="px-4 py-2 bg-[#FAF7F2] border-b border-[#E8E2D8] flex items-center justify-between gap-2 shrink-0">
-        <div className="flex items-center gap-2 min-w-0">
+      <div className="px-3 sm:px-4 py-2 bg-[#FAF7F2] border-b border-[#E8E2D8] flex items-center justify-between gap-2 shrink-0">
+        <div className="flex items-center gap-1.5 sm:gap-2 min-w-0 flex-1">
           <Sparkles className={`w-3.5 h-3.5 shrink-0 ${aiConsented ? 'text-[#C05252]' : 'text-[#8A8078]'}`} />
           <p className="text-[11px] text-[#5B524B] truncate" title={t('aiPoll.consentDesc')}>
             <span className="font-bold text-[#1E1917]">{t('aiPoll.consentTitle')}</span>
@@ -1011,7 +1013,7 @@ export const TeamChatPage: React.FC = () => {
       )}
 
       {/* Message List */}
-      <div className="flex-1 overflow-y-auto px-4 py-4 space-y-3.5 bg-[#FAF7F2]">
+      <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden px-3 sm:px-4 py-3.5 sm:py-4 space-y-3.5 bg-[#FAF7F2]">
         {messages.map((msg) => {
           if (msg.messageType === 'ai_poll_suggestion') {
             return (
@@ -1087,20 +1089,20 @@ export const TeamChatPage: React.FC = () => {
           return (
             <div key={msg.messageId} className={`flex items-end gap-2 ${isMe ? 'justify-end' : 'justify-start'}`}>
               {!isMe && <MascotAvatar type={senderProfile?.primaryDISC ?? null} size="xs" />}
-              <div className={`max-w-[78%] space-y-1 ${isMe ? 'items-end flex flex-col' : ''}`}>
+              <div className={`max-w-[82%] sm:max-w-[78%] min-w-0 space-y-1 ${isMe ? 'items-end flex flex-col' : ''}`}>
                 {!isMe && (
                   <span className="text-[11px] font-semibold text-[#6E665E] px-1">
                     {senderUser?.fullName || senderProfile?.anonymousId}
                   </span>
                 )}
                 <div
-                  className={`px-3.5 py-2.5 rounded-2xl text-[14px] leading-relaxed ${
+                  className={`max-w-full px-3.5 py-2.5 rounded-2xl text-[14px] leading-relaxed break-words ${
                     isMe
                       ? 'bg-[#DF7373] text-white rounded-br-sm'
                       : 'bg-white text-[#1E1917] border border-[#E8E2D8] rounded-bl-sm'
                   }`}
                 >
-                  {msg.textContent && <p>{msg.textContent}</p>}
+                  {msg.textContent && <p className="break-words">{msg.textContent}</p>}
                   {msg.attachment && (
                     <div
                       className={`mt-2 flex items-center gap-2 p-2.5 rounded-xl text-[12px] ${
@@ -1126,13 +1128,13 @@ export const TeamChatPage: React.FC = () => {
       {/* Composer */}
       <form
         onSubmit={handleSend}
-        className="px-3 py-3 bg-white border-t border-[#E8E2D8] flex items-center gap-2 shrink-0"
+        className="px-2.5 sm:px-3 pt-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] bg-white border-t border-[#E8E2D8] flex items-center gap-2 shrink-0"
       >
         <button
           type="button"
           onClick={() => setSheetOpen(true)}
           aria-label={t('chat.actionSheetTitle')}
-          className="w-11 h-11 rounded-full bg-[#F6EEE0] hover:bg-[#FAE8E8] text-[#C05252] flex items-center justify-center shrink-0 cursor-pointer transition-colors"
+          className="w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-[#F6EEE0] hover:bg-[#FAE8E8] text-[#C05252] flex items-center justify-center shrink-0 cursor-pointer transition-colors"
         >
           <Plus className="w-5 h-5" />
         </button>
@@ -1141,13 +1143,13 @@ export const TeamChatPage: React.FC = () => {
           value={draftText}
           onChange={(e) => setDraftText(e.target.value)}
           placeholder={t('chat.placeholder')}
-          className="flex-1 min-h-[44px] px-4 rounded-full bg-[#FAF7F2] border border-[#E8E2D8] focus:border-[#F08B8B] focus:outline-none text-[14px] text-[#1E1917]"
+          className="flex-1 min-w-0 min-h-[42px] sm:min-h-[44px] px-3.5 sm:px-4 rounded-full bg-[#FAF7F2] border border-[#E8E2D8] focus:border-[#F08B8B] focus:outline-none text-[16px] sm:text-[14px] text-[#1E1917]"
         />
         <button
           type="submit"
           disabled={!draftText.trim()}
           aria-label={t('chat.send')}
-          className="w-11 h-11 rounded-full bg-[#DF7373] hover:bg-[#C05252] disabled:opacity-40 text-white flex items-center justify-center shrink-0 cursor-pointer transition-colors"
+          className="w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-[#DF7373] hover:bg-[#C05252] disabled:opacity-40 text-white flex items-center justify-center shrink-0 cursor-pointer transition-colors"
         >
           <Send className="w-4 h-4" />
         </button>

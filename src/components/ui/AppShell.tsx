@@ -39,6 +39,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
   } = useApp();
   const { t } = useI18n();
 
+  const isChatRoute = /^\/teams\/[^/]+\/chat/.test(location.pathname);
   const hideMainNav =
     !currentUser ||
     !currentUser.profileCompleted ||
@@ -154,9 +155,21 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
 
       {/* Main Content Area */}
       <main
-        className={`flex-1 min-w-0 ${!hideMainNav ? 'lg:pl-64 pb-24 lg:pb-10' : 'pb-10'}`}
+        className={`flex-1 min-w-0 ${
+          !hideMainNav
+            ? 'lg:pl-64 pb-24 lg:pb-10'
+            : isChatRoute
+            ? 'p-0 sm:pb-6'
+            : 'pb-10'
+        }`}
       >
-        <div className={`mx-auto w-full ${hideMainNav ? 'max-w-2xl' : 'max-w-5xl'} px-5 pt-5 sm:px-6 lg:px-8 lg:pt-7`}>
+        <div
+          className={`mx-auto w-full ${
+            isChatRoute
+              ? 'max-w-2xl p-0 sm:px-6 sm:pt-5 lg:px-8 lg:pt-7'
+              : `${hideMainNav ? 'max-w-2xl' : 'max-w-5xl'} px-4 pt-4 sm:px-6 sm:pt-5 lg:px-8 lg:pt-7`
+          }`}
+        >
           {children}
         </div>
       </main>
