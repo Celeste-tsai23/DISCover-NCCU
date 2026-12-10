@@ -1,0 +1,5637 @@
+# DISCover NCCU
+# Product Development & UI/UX Master Specification V2.0
+
+**產品名稱：** DISCover NCCU  
+**產品類型：** Campus Team Matching & Collaboration App  
+**目標客群：** 國立政治大學學生  
+**開發平台：** Google AI Studio  
+**應用形式：** Mobile-first Responsive Web App / PWA  
+**支援語言：** Traditional Chinese（zh-TW）、English（en-US）  
+**視覺參考文件：** 資管.pdf（56 頁 Figma Prototype）
+
+---
+
+# PART 01｜AI DEVELOPER MASTER INSTRUCTIONS
+
+## 1.1 開發總指令
+
+你是一位資深 Full-stack Engineer、Product Designer、UI/UX Designer、Product Manager 與 Software Architect。
+
+請根據本規格開發一個名為 DISCover NCCU 的完整校園智慧組隊與專案協作平台。
+
+本產品不是單純的 DISC 人格測驗工具，也不是一般的社群交友平台，而是專為大學生課堂分組設計的智慧媒合與協作生態系統。
+
+產品透過 DISC 行為風格探索、技能盤點、作品集、投入時間及課程目標，協助學生建立互補且具有合作共識的小組，並延伸至小組協作、期末互評、數位專案護照及企業實習人才推薦。
+
+請直接開發可操作的 App，而不是只提供架構建議、產品介紹頁面或靜態 UI Mockup。
+
+## 1.2 規格優先順序
+
+本專案提供的 Figma Prototype PDF 僅供視覺參考。
+
+Figma PDF 只用於參考：
+
+- 整體品牌視覺。
+- 頁面排版方式。
+- 標題與內文的文字層級。
+- 字型、字重、字體大小。
+- 卡片設計。
+- 表單樣式。
+- 圓角與陰影。
+- 動物插畫風格。
+- 標籤樣式。
+- 色彩配置。
+- 按鈕與聊天訊息的視覺呈現。
+
+禁止將 Figma Prototype 中不完整的功能、問卷題目、示範資料、頁面跳轉或導覽架構視為最終規格。
+
+所有實際功能、使用者流程、DISC 題庫、媒合邏輯、頁面路由與資料結構，必須以本 Master Spec 為準。
+
+若 Figma 與本規格產生衝突：
+
+- 功能與流程：以本規格為準。
+- 色彩及字型：以本規格明確定義的 Design Tokens 為準。
+- 視覺細節：參考 Figma 原型。
+- Figma 尚未設計的頁面：延續既有設計語言自行完成。
+
+不得因為 Figma 沒有某個畫面而省略該功能。
+
+## 1.3 開發基本要求
+
+- 建立完整可互動的 App。
+- 採用 Mobile-first 設計。
+- 建立完整 A～G 七大功能模組。
+- 所有主要按鈕、卡片、篩選器及表單均需具備真實互動。
+- 所有頁面具有正確路由與返回路徑。
+- 建立共用 Design System。
+- 建立全站狀態管理與資料持久化。
+- 支援中文與英文兩套獨立介面。
+- 問卷結果必須依照實際答案動態計算。
+- 媒合分數必須依照實際資料動態計算。
+- 不得將所有功能堆疊於同一個頁面。
+- 不得將所有使用者固定為貓頭鷹人格。
+- 不得只製作單一學生的展示流程。
+- 必須支援組長與一般學生的雙向操作。
+- 必須具備 Loading、Empty、Error、Success States。
+- 外部 API 未授權時，使用明確標示的 Demo Adapter。
+- Demo Mode 與 Production Mode 必須分離。
+
+---
+
+# PART 02｜PRODUCT STRATEGY 產品策略
+
+## 2.1 Product Name
+
+DISCover NCCU
+
+結合 DISC 行為風格探索及 Discover 探索的概念。
+
+## 2.2 Brand Tagline
+
+English：
+
+Find the right teammates, effortlessly.
+
+Traditional Chinese：
+
+找到互補的夥伴，成就更好的團隊。
+
+## 2.3 Product Vision
+
+讓學生不再因為不認識同學、缺乏人脈或不了解彼此合作風格，而難以找到合適的課堂專案夥伴。
+
+將課堂分組從依賴熟人關係與隨機選擇，轉變為建立在能力互補、行為風格、投入程度與共同目標之上的雙向媒合。
+
+## 2.4 Core Value Proposition
+
+Personality × Skills × Commitment × Growth
+
+人格探索 × 能力互補 × 目標共識 × 專案成長
+
+## 2.5 核心痛點
+
+1. 學生不認識同班同學，難以主動尋找組員。
+2. 課堂分組依賴既有朋友圈。
+3. 組隊前無法了解其他同學的能力與合作方式。
+4. 組員對課程成績及投入時間的期待不同。
+5. 小組分工不均、溝通不良或組員失聯。
+6. 專案結束後，成果及個人貢獻難以累積。
+7. 學生缺乏能夠展示真實專案能力的履歷資產。
+
+## 2.6 Product Lifecycle
+
+認識自己
+
+→ 建立能力檔案
+
+→ 選擇課程
+
+→ 設定合作目標與投入程度
+
+→ 建立或尋找小組
+
+→ 智慧推薦
+
+→ 雙向邀請與確認
+
+→ 小組協作
+
+→ 期中狀態回報
+
+→ 期末互評
+
+→ 數位專案護照
+
+→ 自願授權企業實習推薦
+
+## 2.7 User Roles
+
+Student：
+
+完成個人建檔、人格探索、課程偏好、尋找小組及申請入隊。
+
+Team Leader：
+
+建立小組、登記既有小組、設定招募需求、邀請同學及審核申請。
+
+Team Member：
+
+參與小組聊天、排程、角色選擇、期中回饋及期末互評。
+
+Platform Admin：
+
+管理課程、帳號、檢舉、申訴、校園福利與平台風控。
+
+Enterprise Recruiter：
+
+僅能查看學生主動授權的專案護照及履歷資料。
+
+Student、Team Leader、Team Member 並非互斥帳號類型。
+
+同一學生可以在資訊管理課程擔任組長，在系統分析課程擔任一般組員。
+
+---
+
+# PART 03｜BRAND IDENTITY 品牌主視覺
+
+## 3.1 Visual Direction
+
+設計關鍵字：
+
+- Warm Minimalism
+- Campus Lifestyle
+- Friendly Collaboration
+- Personality Discovery
+- Modern Productivity
+- Trustworthy
+- Low Social Pressure
+
+整體視覺需呈現溫暖、自然、親切、年輕且具有探索感的校園生活風格。
+
+參考 Figma PDF 中的白色卡片、暖米色背景、珊瑚粉操作按鈕、自然動物插畫及圓潤表單。
+
+避免：
+
+- 大面積科技藍。
+- 霓虹漸層。
+- 過度玻璃擬態。
+- 全站深色科技風。
+- 過度複雜的陰影。
+- 過度遊戲化。
+- 幼兒化吉祥物。
+- 交友軟體式左右滑卡媒合。
+- 傳統校務系統的僵硬表格。
+
+本產品應呈現溫暖但專業的學生協作工具，而非戀愛配對平台。
+
+## 3.2 Figma Visual Reference Mapping
+
+參考 PDF 第 1、2 頁：
+
+- 登入與註冊頁。
+- 左對齊品牌標題。
+- 右上角語言切換。
+- 白色大圓角表單卡片。
+- 暖色輸入框。
+- 珊瑚粉主要操作按鈕。
+
+參考 PDF 第 4 頁：
+
+- 建檔引導卡片。
+- 主要標題下方使用簡短說明。
+- 卡片內部具有次層資訊區塊。
+
+參考 PDF 第 5、10 頁：
+
+- 自然動物插畫。
+- 四象限 DISC 動物識別。
+- 大型獨立人格插畫。
+- 人格字母與動物相結合的構圖。
+
+參考 PDF 第 11、12 頁：
+
+- 技能膠囊標籤。
+- 白色分類卡片。
+- 匿名個人名片。
+- 驗證標籤。
+- 個人資料及隱私提示。
+
+參考 PDF 第 37、38 頁：
+
+- 課程卡片。
+- 學期篩選標籤。
+- 課堂進度條。
+- 圓角統計資訊卡。
+- 白底導覽列。
+
+參考 PDF 第 40 頁：
+
+- 候選人列表。
+- 動物頭像。
+- 匿名代號。
+- 契合度標籤。
+- 技能與投入時間的資訊層級。
+
+參考 PDF 第 46、56 頁：
+
+- 聊天室白色導覽標頭。
+- 暖米色聊天背景。
+- 接收方白色訊息氣泡。
+- 發送方珊瑚粉訊息氣泡。
+- 小型動物頭像。
+- 底部固定訊息輸入區。
+
+以上頁碼只用於視覺參考，不代表應沿用該頁的實際流程或內容。
+
+## 3.3 Brand Logo
+
+設計 DISCover NCCU 專屬四象限花瓣幾何羅盤徽章。
+
+Logo 由四片圓潤的幾何花瓣組成：
+
+- 左上：D-Type Tiger，暖橘。
+- 右上：I-Type Peacock，湛藍。
+- 右下：S-Type Koala，鼠尾綠。
+- 左下：C-Type Owl，薰衣紫。
+
+四片花瓣匯聚於中央，中央形成白色或奶油米白色四角羅盤星芒。
+
+象徵：
+
+- 探索方向。
+- 四種行為偏好。
+- 能力互補。
+- 團隊合作。
+- 多元特質匯聚。
+
+建立以下 Logo Assets：
+
+- Full Wordmark Logo。
+- Standalone Compass Symbol。
+- App Icon。
+- Small Navigation Logo。
+- Monochrome Logo。
+
+優先採用 SVG。
+
+若原始 Figma 提供獨立動物圖檔，應使用原始授權資產。
+
+若只有 PDF，重新建立具有相同自然插畫風格的向量動物資產，不得以不相關的科技圖示取代。
+
+## 3.4 DISC Mascot System
+
+四種動物採用統一的自然風格平面插畫。
+
+視覺要求：
+
+- 柔和色塊。
+- 乾淨的自然動物輪廓。
+- 適度細節。
+- 圓潤但不過度幼兒化。
+- 避免不同人格使用完全不同的插畫風格。
+- 結果頁使用大型完整動物插畫。
+- 候選人與聊天室使用小型圓形動物頭像。
+- Emoji 可作為輔助，不應取代全部品牌插畫。
+
+### D-Type：Tiger 老虎
+
+中文名稱：果斷行動者
+
+英文名稱：The Driven Leader
+
+代表特質：
+
+- 行動導向。
+- 決策力。
+- 目標導向。
+- 推進成果。
+
+### I-Type：Peacock 孔雀
+
+中文名稱：創意溝通者
+
+英文名稱：The Creative Communicator
+
+代表特質：
+
+- 表達。
+- 創意。
+- 影響力。
+- 人際互動。
+
+### S-Type：Koala 無尾熊
+
+中文名稱：穩定協作者
+
+英文名稱：The Supportive Collaborator
+
+代表特質：
+
+- 傾聽。
+- 同理心。
+- 穩定。
+- 協調合作。
+
+### C-Type：Owl 貓頭鷹
+
+中文名稱：分析策略家
+
+英文名稱：The Analytical Strategist
+
+代表特質：
+
+- 邏輯分析。
+- 精準。
+- 系統化思考。
+- 品質管理。
+
+DISC 只代表行為偏好，不代表人格優劣、心理診斷或個人能力高低。
+
+---
+
+# PART 04｜DESIGN SYSTEM 設計系統
+
+## 4.1 Color Palette Tokens
+
+必須使用以下指定色碼建立全域 Design Tokens。
+
+| Token | HEX | 用途 |
+|---|---|---|
+| primary | #F08B8B | 莫蘭迪珊瑚粉、主要操作、選取標籤 |
+| primary-light | #FAE8E8 | 選取背景、高亮區塊 |
+| primary-dark | #C05252 | 按壓狀態、品牌深色文字 |
+| app-background | #FAF7F2 | 奶油米白全域背景 |
+| card-background | #FFFFFF | 白色卡片及彈窗 |
+| border | #E8E2D8 | 邊框、分隔線 |
+| sand | #F6EEE0 | 燕麥暖沙、次級標籤 |
+| text-main | #1E1917 | 主要文字 |
+| text-secondary | #6E665E | 說明文字 |
+| text-muted | #736B63 | 輔助文字 |
+| tiger | #D95933 | D-Type 暖橘 |
+| tiger-light | #FCF0E5 | D-Type 淺底 |
+| peacock | #2E73BF | I-Type 湛藍 |
+| peacock-light | #EBF5FA | I-Type 淺底 |
+| koala | #33994D | S-Type 鼠尾綠 |
+| koala-light | #EAF7EE | S-Type 淺底 |
+| owl | #8A38F5 | C-Type 薰衣紫 |
+| owl-light | #F5EDFC | C-Type 淺底 |
+| success | #33994D | 成功操作 |
+| warning | #B7791F | 注意與期限提醒 |
+| error | #B93838 | 錯誤與危險操作 |
+
+全站不得任意使用其他主色。
+
+珊瑚粉 #F08B8B 為核心品牌色。
+
+主要按鈕與選取標籤原型採粉底白字，但必須兼顧文字可及性。若對比不足，使用深色文字或更深的同色系背景。
+
+一般文字與背景對比目標為 WCAG AA。
+
+## 4.2 Typography Font Families
+
+Primary UI Font：
+
+Inter
+
+繁體中文 Fallback：
+
+PingFang TC、Microsoft JhengHei、Noto Sans TC
+
+English Fallback：
+
+-apple-system、BlinkMacSystemFont、Segoe UI、Roboto、sans-serif
+
+建議 CSS：
+
+font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang TC", "Microsoft JhengHei", "Noto Sans TC", sans-serif;
+
+Display Font：
+
+Alfa Slab One
+
+Alfa Slab One 僅用於少數趣味人格測驗英文標題及特殊視覺展示，不用於一般正文或中文內文。
+
+## 4.3 Typography Scale
+
+| Hierarchy | Size | Weight | Line Height |
+|---|---|---|---|
+| H1 Page Title | 22–24px | 700 | 1.3 |
+| H2 Section Header | 16–18px | 700 | 1.35 |
+| H3 Card Title | 14–15px | 600–700 | 1.4 |
+| Buttons | 13–14px | 600–700 | 1.2 |
+| Body & Inputs | 12–13px | 400–500 | 1.5 |
+| Chips & Badges | 11–12px | 500–600 | 1.2 |
+| Caption & Micro | 9.5–10.5px | 400–500 | 1.2 |
+
+以上為 Figma 視覺基準。
+
+實際 App 可及性補充：
+
+- 重要中文正文建議 14–16px。
+- 表單輸入文字建議 16px。
+- 重要警告與操作說明不可使用過小字體。
+- 允許使用者透過系統設定放大字體。
+- 不得因中英文長度差異而截斷重要內容。
+
+## 4.4 Layout
+
+Mobile-first。
+
+建議主要設計測試尺寸：
+
+390 × 844px。
+
+同時支援：
+
+- 320px 小型手機。
+- 375px 手機。
+- 390px 手機。
+- 393px 手機。
+- 430px 大型手機。
+- Tablet。
+- Desktop。
+
+不要將 Figma 畫面直接等比例縮放成靜態圖片。
+
+所有元件應使用 Flexbox、CSS Grid 及響應式排版。
+
+桌面版可採用較寬的內容區域及側欄，但必須維持相同設計語言。
+
+## 4.5 Spacing System
+
+Base Unit：4px。
+
+Spacing Scale：
+
+4、8、12、16、20、24、32、40px。
+
+頁面左右留白：20px。
+
+一般卡片內距：16px。
+
+卡片間距：12–16px。
+
+大區塊間距：24px。
+
+輸入框最小高度：44px。
+
+主要按鈕高度：48–52px。
+
+可點擊區域最小尺寸：44 × 44px。
+
+## 4.6 Border Radius
+
+Card：16px。
+
+Button：12px。
+
+Input：12px。
+
+Modal：24px。
+
+Bottom Sheet：頂部 24px。
+
+Chip：999px。
+
+Avatar：50%。
+
+## 4.7 Shadow
+
+Card Shadow：
+
+0 4px 16px rgba(30, 25, 23, 0.04)
+
+Modal Shadow：
+
+0 12px 40px rgba(30, 25, 23, 0.12)
+
+Primary Button Shadow：
+
+0 4px 12px rgba(240, 139, 139, 0.18)
+
+禁止使用過重的黑色陰影。
+
+## 4.8 Card Design
+
+所有一般資訊卡片：
+
+- 純白背景。
+- 16px 圓角。
+- 輕微陰影。
+- 一致內距。
+- 左對齊資訊。
+- 深色標題。
+- 暖灰色次要資訊。
+- 重要狀態使用小型標籤。
+
+候選人及小組卡片不得只顯示人格。
+
+必須同時包含技能、課程目標、投入程度及媒合原因。
+
+## 4.9 Button System
+
+Primary Button：
+
+珊瑚粉背景，主要 CTA，48px 以上高度。
+
+Secondary Button：
+
+白色背景、沙灰邊框、深色文字。
+
+Tertiary Button：
+
+純文字或淺沙色膠囊，用於返回及次要操作。
+
+Success Button：
+
+綠色背景或淡綠底深綠字，用於接受邀請及確認。
+
+Danger Button：
+
+深紅色文字或背景，僅用於危險操作。
+
+所有按鈕須支援：
+
+- Default。
+- Hover。
+- Pressed。
+- Focus。
+- Disabled。
+- Loading。
+
+禁止重複點擊造成重複送出邀請、申請或入隊。
+
+## 4.10 Chip System
+
+預設技能標籤：
+
+白底或暖米白底、深色文字、細沙灰邊框。
+
+選取狀態：
+
+珊瑚粉背景，搭配勾選圖示及具足夠對比的文字。
+
+人格標籤：
+
+使用對應人格的淺色背景及代表色。
+
+所有技能標籤應允許自動換行，不可因手機寬度而被截斷。
+
+## 4.11 Icon System
+
+使用 Lucide Icons 或同等一致的線性圖示。
+
+Bottom Navigation：24px。
+
+Card Icon：20px。
+
+Inline Icon：16px。
+
+Success Illustration：48–72px。
+
+Emoji 主要保留於 DISC 動物、慶祝及校園生活福利。
+
+## 4.12 Motion
+
+頁面轉場：180–250ms。
+
+按鈕選取：120–160ms。
+
+Modal：淡入及輕微上移。
+
+技能選取：背景與勾選圖示平滑切換。
+
+問卷：選取狀態及進度條動畫。
+
+組隊成功：一次性 Confetti 動畫。
+
+支援 prefers-reduced-motion，避免強迫播放大量動態效果。
+
+---
+
+# PART 05｜INTERNATIONALIZATION 完整語言系統
+
+## 5.1 Language Architecture
+
+App 必須具有兩套完整獨立的介面語言：
+
+- Traditional Chinese（zh-TW）。
+- English（en-US）。
+
+兩套介面共用相同的程式架構、資料庫、功能及頁面路由。
+
+語言切換僅改變顯示文案與地區格式，不得影響帳號及操作資料。
+
+## 5.2 Language Selection
+
+第一次進入 App，於 A1 登入首頁右上角顯示：
+
+🌐 Language ▾
+
+選項：
+
+- 繁體中文
+- English
+
+預設繁體中文。
+
+使用者選擇英文後，從登入、註冊、DISC 問卷、組隊到期末互評，所有系統介面均使用英文。
+
+選擇繁體中文後，所有系統介面均使用繁體中文。
+
+## 5.3 禁止中英並列
+
+禁止在實際 App 同一畫面同時顯示中文及英文翻譯。
+
+例如：
+
+正確中文版本：
+
+「尋找組員」
+
+正確英文版本：
+
+「Find Teammates」
+
+錯誤版本：
+
+「尋找組員 Find Teammates」
+
+本規格書中中英文並列僅供開發人員建立翻譯資源，不代表實際 UI 呈現方式。
+
+以下內容可維持原文：
+
+- DISCover NCCU。
+- DISC。
+- GitHub。
+- Python。
+- Canva。
+- Google Drive。
+- Microsoft Teams。
+- 使用者輸入的名稱、留言及聊天訊息。
+- 官方產品或技術專有名詞。
+
+## 5.4 Translation Resources
+
+採用 React i18next 或等效方案。
+
+建立：
+
+locales/zh-TW.json
+
+locales/en-US.json
+
+所有系統文案使用 Translation Keys。
+
+例如：
+
+auth.login.title
+
+auth.login.submit
+
+assessment.question.01.title
+
+assessment.question.01.option.d
+
+course.hub.findTeammates
+
+request.status.accepted
+
+passport.enterpriseConsent.description
+
+禁止在 UI 元件直接寫死中文或英文句子。
+
+## 5.5 全站翻譯範圍
+
+必須包含：
+
+- 標題。
+- 按鈕。
+- Placeholder。
+- 表單提示。
+- 導覽。
+- DISC 全部題目。
+- DISC 全部選項。
+- 四種人格結果。
+- 技能名稱。
+- 語言檢定。
+- 課程目標。
+- 媒合原因。
+- 通知。
+- 系統聊天訊息。
+- 彈窗。
+- 排程。
+- 問卷。
+- 互評。
+- 勳章。
+- 成果護照。
+- 企業授權說明。
+- 隱私條款。
+- 錯誤與成功訊息。
+- Loading 及 Empty State。
+
+## 5.6 Language Persistence
+
+登入前：
+
+使用 LocalStorage 保存語言偏好。
+
+登入後：
+
+同步至 user.preferredLanguage。
+
+再次登入或重新整理時，維持使用者選擇。
+
+Profile Settings 亦提供語言切換。
+
+切換語言不得：
+
+- 重新開始問卷。
+- 清空表單。
+- 改變 DISC 分數。
+- 刪除聊天資料。
+- 重設組隊狀態。
+- 導致返回登入頁面。
+
+## 5.7 Core UI Translation Dictionary
+
+| Translation Key | zh-TW | en-US |
+|---|---|---|
+| nav.home | 首頁 | Home |
+| nav.explore | 探索 | Explore |
+| nav.requests | 通知 | Requests |
+| nav.teams | 我的​​小組 | My Teams |
+| nav.profile | 個人檔案 | Profile |
+| common.back | 返回 | Back |
+| common.next | 下一步 | Next |
+| common.cancel | 取消 | Cancel |
+| common.save | 儲存 | Save |
+| common.confirm | 確認 | Confirm |
+| common.close | 關閉 | Close |
+| common.retry | 重試 | Retry |
+| common.edit | 編輯 | Edit |
+| auth.login | 登入 | Log In |
+| auth.register | 建立校園帳號 | Create Campus Account |
+| auth.email | 政大校園信箱 | University Email |
+| auth.password | 密碼 | Password |
+| auth.remember | 記住我 | Remember Me |
+| auth.forgot | 忘記密碼？ | Forgot Password? |
+| auth.verify | 驗證信箱 | Verify Your Email |
+| profile.setup | 建立你的組隊檔案 | Build Your Teaming Profile |
+| assessment.start | 開始行為風格測驗 | Start DISC Assessment |
+| assessment.next | 下一題 | Next Question |
+| assessment.results | 查看我的結果 | View My Results |
+| assessment.archetype | 你的團隊合作原型 | Your Teaming Archetype |
+| skills.title | 選擇你的核心專長 | Select Your Core Skills |
+| skills.hard | 硬實力 | Hard Skills |
+| skills.soft | 軟實力 | Soft Skills |
+| skills.portfolio | 新增作品集連結 | Add Portfolio Link |
+| course.search | 搜尋課程、代碼或教師 | Search course, code, or professor |
+| course.hub | 課堂組隊大廳 | Course Teaming Hub |
+| course.preferences | 設定你的課堂合作目標 | Course Teaming Preferences |
+| team.create | 建立新組別 | Create a New Team |
+| team.register | 登記已有組別 | Register an Existing Team |
+| team.find | 尋找組員 | Find Teammates |
+| team.join | 加入現有小組 | Join an Existing Team |
+| team.recommended | 推薦小組 | Recommended Teams |
+| candidate.open | 開放邀請中同學 | Open to Invitations |
+| candidate.invite | 邀請加入小組 | Invite to Team |
+| team.apply | 申請加入小組 | Apply to Team |
+| request.received | 收到的請求 | Received |
+| request.sent | 已送出的請求 | Sent Requests |
+| request.accept | 接受 | Accept |
+| request.decline | 婉拒 | Decline |
+| request.withdraw | 撤回請求 | Withdraw Request |
+| request.pending | 等待回覆 | Pending |
+| request.accepted | 已接受 | Accepted |
+| request.declined | 已婉拒 | Declined |
+| request.expired | 已過期 | Expired |
+| request.full | 小組已額滿 | Team Full |
+| team.success | 組隊成功！ | Team Match Successful! |
+| team.roster | 小組成員與技能 | Team Members & Skills |
+| chat.title | 小組聊天室 | Team Chat |
+| chat.placeholder | 輸入訊息… | Type a message... |
+| scheduler.title | 智慧開會排程 | Meeting Scheduler |
+| perks.title | 校園生活圈福利 | Campus Cafe Perks |
+| pulse.title | 期中匿名狀態回報 | Midterm Pulse Check |
+| review.title | 期末同儕互評 | Peer Review & Feedback |
+| passport.title | 數位專案護照 | Digital Project Passport |
+| passport.download | 下載成果圖檔 | Download Project Card |
+| passport.share | 分享專案成果 | Share Project |
+| enterprise.consent | 實習人才推薦授權 | Internship Talent Pool Consent |
+
+此表為核心翻譯字典。所有其他頁面文字亦須建立對應的完整翻譯資源。
+
+---
+
+# PART 06｜INFORMATION ARCHITECTURE 全站導覽
+
+## 6.1 Bottom Navigation
+
+完成校園認證及個人建檔後，所有主要功能頁面採用固定五大底部導覽入口。
+
+由左至右：
+
+1. Home／首頁。
+2. Explore／探索。
+3. Requests／通知。
+4. My Teams／我的小組。
+5. Profile／個人檔案。
+
+圖示：
+
+Home：house。
+
+Explore：compass。
+
+Requests：bell。
+
+My Teams：users-round。
+
+Profile：user-round。
+
+視覺：
+
+- 白色固定底部導航列。
+- 上方 1px 沙灰分隔線。
+- 未選取圖示使用暖灰色。
+- 選取圖示使用深珊瑚紅。
+- 選取背景使用 #FAE8E8。
+- 顯示當前語言的導覽文字。
+- 通知圖示顯示真實未讀數量。
+- 支援手機底部 Safe Area。
+
+## 6.2 Navigation Functionality
+
+### Home
+
+顯示：
+
+- 個人歡迎資訊。
+- 已修課程。
+- 課堂組隊截止時間。
+- 目前組隊進度。
+- 正在進行的小組。
+- 待處理請求。
+
+### Explore
+
+主要探索入口。
+
+有選定課程時，直接進入該課程的探索大廳。
+
+可切換：
+
+- 尋找組員。
+- 尋找小組。
+- 推薦媒合。
+- 課程切換。
+
+沒有選定課程時，引導使用者先選擇課程。
+
+使用者從候選人詳情、推薦小組、通知中心或個人檔案，均可快速點擊 Explore 返回主要探索流程。
+
+### Requests
+
+顯示：
+
+- 收到的邀請。
+- 收到的申請。
+- 已送出的邀請。
+- 已送出的申請。
+- 已接受、婉拒、撤回及過期紀錄。
+
+### My Teams
+
+顯示跨課程的所有正式小組。
+
+每張卡片包含：
+
+- 課程。
+- 小組名稱。
+- 目前成員數。
+- 個人角色。
+- 小組聊天未讀數。
+- 下一次開會時間。
+- 專案進度。
+
+### Profile
+
+顯示：
+
+- 個人 DISC 特質。
+- 專長。
+- 作品集。
+- 語言檢定。
+- 榮譽勳章。
+- 已完成專案。
+- 數位專案護照。
+- 點數與優惠券。
+- 帳號與語言設定。
+- 隱私及企業授權管理。
+
+## 6.3 Navigation Exceptions
+
+以下頁面可隱藏底部導覽：
+
+- 登入及註冊。
+- 信箱驗證。
+- 尚未完成個人建檔的流程。
+- 全螢幕 DISC 問卷。
+- 全螢幕慶祝畫面。
+- 聊天室。
+
+聊天室須保留頂部返回鍵、團隊資訊按鈕及快速返回小組或探索大廳的路徑。
+
+不得形成無法離開的頁面。
+
+---
+
+# PART 07｜MODULE A：AUTHENTICATION
+
+校園封閉認證與帳號建立。
+
+## A1：Login
+
+Route：/login
+
+中文頁名：登入
+
+英文頁名：Log In
+
+UI Layout：
+
+頂部右側：
+
+Language Switcher。
+
+品牌區：
+
+- 四象限花瓣羅盤 Logo。
+- DISCover NCCU。
+- 目前語言的品牌標語。
+
+白色表單卡片：
+
+- University Email。
+- Password。
+- Remember Me。
+- Forgot Password。
+
+Email Placeholder：
+
+111306000@nccu.edu.tw
+
+按鈕：
+
+Log In／登入。
+
+次要連結：
+
+New here? Create an Account →／第一次使用？建立校園帳號 →
+
+Validation：
+
+- Email 不可為空。
+- 驗證 email domain。
+- 政大校園信箱格式必須符合設定的 @nccu.edu.tw。
+- 密碼不可為空。
+- 具備顯示及隱藏密碼功能。
+- 格式通過後才顯示綠色網域驗證提示。
+
+不得在尚未驗證信箱所有權前顯示帳號已完成認證。
+
+Navigation：
+
+登入成功且尚未完成信箱認證 → A3。
+
+登入成功且尚未建立 Profile → B1 或上次未完成步驟。
+
+登入成功且已完成 Profile → C1。
+
+Create Account → A2。
+
+## A2：Register
+
+Route：/register
+
+中文標題：建立校園帳號
+
+英文標題：Create Campus Account
+
+頂部返回鍵。
+
+欄位：
+
+- Full Name (Private)／真實姓名（不公開）。
+- Student ID／學號。
+- Department／系所。
+- Academic Year／年級。
+- University Email／校園信箱。
+- Password／密碼。
+- Confirm Password／確認密碼。
+- Terms & Privacy Policy Consent。
+
+Department 提供可搜尋下拉選單。
+
+Academic Year：
+
+- Freshman／大一。
+- Sophomore／大二。
+- Junior／大三。
+- Senior／大四。
+- Graduate Student／研究生。
+- Other／其他。
+
+真實姓名及學號在媒合階段不公開。
+
+按鈕：
+
+Continue／繼續。
+
+Navigation：
+
+註冊成功 → A3。
+
+返回 → A1。
+
+## A3：Email Verification
+
+Route：/verify-email
+
+顯示大型綠色確認圖示。
+
+標題：
+
+驗證信已寄出！
+
+Verification email sent!
+
+步驟：
+
+1. 開啟政大校園信箱。
+2. 找到 DISCover NCCU 驗證信。
+3. 點擊驗證連結。
+
+按鈕：
+
+Verify & Proceed／完成驗證並繼續。
+
+Resend Verification Email／重新寄送驗證信。
+
+Demo Mode：
+
+允許一鍵模擬通過，必須明確標示 Demo。
+
+Production Mode：
+
+由後端確認有效的信箱驗證憑證。
+
+不可只依靠前端按鈕完成安全驗證。
+
+校園信箱驗證代表信箱所有權，不一定等同目前在學資格。正式上線若需要確認在學資格，應額外串接經授權的校方驗證機制。
+
+Navigation：
+
+完成驗證 → B1。
+
+---
+
+# PART 08｜MODULE B：PROFILING & INVENTORY
+
+DISC 行為風格探索與能力資產庫。
+
+## B1：Profile Setup
+
+Route：/onboarding
+
+標題：
+
+建立你的組隊檔案
+
+Build Your Teaming Profile
+
+說明：
+
+透過兩個簡單步驟，認識你的合作風格與專長，找到更適合的團隊夥伴。
+
+Discover your teamwork style and strengths in two simple steps to find compatible teammates.
+
+兩張白色步驟卡：
+
+Step 1：DISC 行為風格測驗。
+
+預估約 5–8 分鐘。
+
+Step 2：能力與專長盤點。
+
+按鈕：
+
+Start DISC Assessment／開始行為風格測驗。
+
+Navigation：
+
+進入問卷介紹頁或 DISC-Q01。
+
+## B2：DISC Introduction
+
+Route：/assessment/intro
+
+畫面：
+
+- 四種 DISC 動物插畫。
+- 測驗簡介。
+- 預估 24 題。
+- 預估約 5–8 分鐘。
+- 測驗目的及隱私說明。
+
+中文說明：
+
+請依照你平常真實的行為作答。每種合作風格都有自己的優勢，沒有標準答案，也沒有較好或較差的人格類型。
+
+English：
+
+Answer based on how you usually behave. Every teamwork style has its own strengths. There are no right or wrong answers, and no personality type is better than another.
+
+按鈕：
+
+開始測驗／Start Assessment。
+
+## B3：DISC Questionnaire
+
+Route：/assessment/:questionId
+
+共 24 題：
+
+- 第 1–20 題：四選一情境題。
+- 第 21–24 題：四個特質排序題。
+
+這是為本產品自行設計的探索式行為問卷，不是官方授權或經心理計量驗證的正式 DISC 測驗。
+
+目的為協助學生理解合作偏好，不可用於心理診斷、能力鑑定或淘汰學生。
+
+### 問卷畫面規格
+
+頂部：
+
+- 返回鍵。
+- Question X of 24。
+- 進度條。
+- 語言選擇入口。
+
+中間：
+
+- 情境分類。
+- 題目標題。
+- 選項卡片。
+- 適量的插畫或圖示。
+
+底部：
+
+- 下一題按鈕。
+- 上一題按鈕。
+- 最後一題改為查看結果。
+
+單選題：
+
+四張白色圓角選項卡。
+
+選取後使用珊瑚粉或淺粉底、深粉邊框及勾選圖示。
+
+排序題：
+
+支援拖曳排序及上下移動按鈕。
+
+排序需完整包含四個選項。
+
+使用者至少需主動調整排序或確認目前順序，才能進入下一題。
+
+未完成作答時禁止繼續。
+
+返回上一題不得遺失答案。
+
+離開問卷後提供繼續上次進度功能。
+
+---
+
+# PART 09｜COMPLETE DISC QUESTION BANK
+
+完整 24 題中英文題庫。
+
+開發說明：
+
+以下 D、I、S、C 僅供內部計分使用，不得顯示給作答者。
+
+每個選項必須有穩定的 Option ID。
+
+前 20 題可在開始測驗時隨機排列選項，並保存順序，避免使用者從固定位置猜測人格類型。
+
+切換語言時必須維持原本題目、選項順序及作答紀錄。
+
+中文介面只顯示中文。
+
+英文介面只顯示英文。
+
+---
+
+## CATEGORY 1：日常生活與行為偏好
+
+### Q01｜朋友聚餐
+
+ZH：當你和朋友討論今天要去哪裡吃飯時，你通常會怎麼做？
+
+EN：When you and your friends are deciding where to eat, what do you usually do?
+
+D：
+
+中文：快速提出幾個選擇，並協助大家做出決定。
+
+English: Suggest a few options quickly and help the group make a decision.
+
+I：
+
+中文：分享有趣的新餐廳，讓討論更有氣氛。
+
+English: Share exciting new restaurants and make the discussion more engaging.
+
+S：
+
+中文：先詢問大家的偏好，找出每個人都能接受的選擇。
+
+English: Ask about everyone's preferences and find an option that suits the group.
+
+C：
+
+中文：先比較價格、評價與交通便利性，再提出建議。
+
+English: Compare prices, reviews, and convenience before making a recommendation.
+
+### Q02｜購買商品
+
+ZH：當你準備購買一件新商品時，你通常最重視什麼？
+
+EN：When buying a new product, what do you usually prioritize?
+
+D：
+
+中文：是否能快速滿足我的需求。
+
+English: Whether it meets my needs efficiently.
+
+I：
+
+中文：設計是否有趣，以及使用體驗是否令人期待。
+
+English: Whether the design is exciting and the experience feels enjoyable.
+
+S：
+
+中文：是否是熟悉、值得信任且使用起來安心的品牌。
+
+English: Whether it is familiar, reliable, and comfortable to use.
+
+C：
+
+中文：規格、品質及價格是否合理。
+
+English: Whether its specifications, quality, and price are reasonable.
+
+### Q03｜規劃假日
+
+ZH：當你規劃一個和朋友出遊的假日時，你比較傾向？
+
+EN：When planning a day out with friends, what do you tend to do?
+
+D：
+
+中文：先決定主要行程，再安排大家出發。
+
+English: Decide the main activities and get everyone moving.
+
+I：
+
+中文：提出不同的新鮮活動，讓旅程充滿趣味。
+
+English: Suggest exciting new activities to make the trip enjoyable.
+
+S：
+
+中文：安排大家都舒服且不會太累的行程。
+
+English: Plan a comfortable schedule that works for everyone.
+
+C：
+
+中文：確認交通、時間、預算與行程細節。
+
+English: Check transportation, timing, budget, and itinerary details.
+
+### Q04｜進入陌生環境
+
+ZH：當你第一次參加一個不熟悉的社團活動時，你通常會？
+
+EN：When attending an unfamiliar club activity for the first time, what do you usually do?
+
+D：
+
+中文：主動了解活動目標，找出自己可以參與的事情。
+
+English: Find out the activity's goals and identify how I can contribute.
+
+I：
+
+中文：主動和新朋友聊天，認識不同的人。
+
+English: Start conversations and meet new people.
+
+S：
+
+中文：先觀察團體互動，再慢慢融入大家。
+
+English: Observe the group's interactions before gradually joining in.
+
+C：
+
+中文：先理解活動規則及流程，再決定如何參與。
+
+English: Understand the rules and procedures before deciding how to participate.
+
+---
+
+## CATEGORY 2：決策與問題解決
+
+### Q05｜面對新的任務
+
+ZH：當老師公布一項新的課堂專案時，你通常會？
+
+EN：When your professor announces a new course project, what do you usually do?
+
+D：
+
+中文：先確立目標與任務，讓團隊立即開始行動。
+
+English: Set clear goals and tasks so the team can start moving.
+
+I：
+
+中文：提出不同的創意方向，鼓勵大家一起討論。
+
+English: Suggest creative directions and encourage everyone to brainstorm.
+
+S：
+
+中文：了解每位組員的想法，協助團隊形成共識。
+
+English: Understand each teammate's ideas and help the group reach a consensus.
+
+C：
+
+中文：先分析作業要求與相關資料，再規劃執行方式。
+
+English: Analyze the requirements and relevant information before planning the work.
+
+### Q06｜資訊不完整
+
+ZH：當團隊必須在資訊尚未完整的情況下做決定時，你會？
+
+EN：When your team needs to make a decision before all the information is available, what do you do?
+
+D：
+
+中文：根據現有資訊做出可調整的決定，先推進工作。
+
+English: Make an adjustable decision using the available information and move forward.
+
+I：
+
+中文：邀請大家提出不同可能性，尋找新的解決方向。
+
+English: Invite different ideas and explore alternative possibilities.
+
+S：
+
+中文：確認組員是否都能接受目前的決定方式。
+
+English: Check whether everyone is comfortable with how the decision is being made.
+
+C：
+
+中文：找出最重要的資訊缺口，補充必要證據後再決定。
+
+English: Identify the critical information gaps and gather essential evidence before deciding.
+
+### Q07｜選擇專案主題
+
+ZH：當小組需要從多個專案主題中選擇一個時，你最重視？
+
+EN：When your team must choose among several project topics, what matters most to you?
+
+D：
+
+中文：主題能否達成明確成果及具有實際影響力。
+
+English: Whether the topic can deliver clear results and meaningful impact.
+
+I：
+
+中文：主題是否具有創意、吸引力及展示空間。
+
+English: Whether the topic is creative, engaging, and exciting to present.
+
+S：
+
+中文：主題是否符合多數組員的興趣與合作期待。
+
+English: Whether it aligns with the interests and expectations of the group.
+
+C：
+
+中文：主題是否具備足夠資料、可行性與研究深度。
+
+English: Whether it has sufficient data, feasibility, and research depth.
+
+### Q08｜發現執行問題
+
+ZH：當你發現專案進度出現問題時，你通常會？
+
+EN：When you notice a problem with the project's progress, what do you usually do?
+
+D：
+
+中文：立即找出阻礙，調整任務並推進工作。
+
+English: Identify the obstacle, adjust the tasks, and move the work forward.
+
+I：
+
+中文：召集大家討論，尋找新的方法與可能性。
+
+English: Bring everyone together to brainstorm new approaches.
+
+S：
+
+中文：了解組員遇到的困難，協助彼此配合。
+
+English: Understand teammates' difficulties and help them coordinate.
+
+C：
+
+中文：檢查造成問題的原因、資料與工作流程。
+
+English: Examine the underlying causes, data, and workflow.
+
+---
+
+## CATEGORY 3：團隊合作與分工
+
+### Q09｜第一次小組會議
+
+ZH：第一次和新組員開會時，你通常會扮演什麼角色？
+
+EN：During the first meeting with new teammates, what role do you usually take?
+
+D：
+
+中文：協助設定目標、分工及完成期限。
+
+English: Help establish goals, responsibilities, and deadlines.
+
+I：
+
+中文：帶動討論、分享想法，讓大家更快熟悉彼此。
+
+English: Facilitate discussion, share ideas, and help everyone get acquainted.
+
+S：
+
+中文：傾聽組員需求，確保每個人都有發言機會。
+
+English: Listen to teammates and ensure everyone has a chance to contribute.
+
+C：
+
+中文：整理會議資訊，確認專案要求及執行細節。
+
+English: Organize meeting information and clarify requirements and details.
+
+### Q10｜分配工作
+
+ZH：當小組需要分配專案工作時，你比較在意？
+
+EN：When your team distributes project tasks, what do you care about most?
+
+D：
+
+中文：每項任務是否有明確負責人及完成期限。
+
+English: Whether each task has a clear owner and deadline.
+
+I：
+
+中文：組員是否能參與自己感興趣、能發揮創意的工作。
+
+English: Whether teammates can work on tasks that interest them and use their creativity.
+
+S：
+
+中文：分工是否公平，組員是否能互相支持。
+
+English: Whether the workload is fair and teammates can support one another.
+
+C：
+
+中文：工作內容、交付標準及技能需求是否清楚。
+
+English: Whether task requirements, quality standards, and needed skills are clear.
+
+### Q11｜小組報告
+
+ZH：在準備一場重要的小組報告時，你最自然會投入哪個面向？
+
+EN：When preparing an important group presentation, which area do you naturally focus on?
+
+D：
+
+中文：確保報告有明確結論，並準時完成。
+
+English: Ensure the presentation has a clear conclusion and is completed on time.
+
+I：
+
+中文：設計吸引人的呈現方式及口頭表達。
+
+English: Create an engaging presentation and delivery style.
+
+S：
+
+中文：協助組員整合內容，保持合作順暢。
+
+English: Help teammates combine their work and collaborate smoothly.
+
+C：
+
+中文：檢查資料、論點、結構與內容正確性。
+
+English: Check the accuracy of data, arguments, structure, and content.
+
+### Q12｜組員需要協助
+
+ZH：當一位組員遇到困難、無法順利完成任務時，你會？
+
+EN：When a teammate is struggling to complete a task, what do you usually do?
+
+D：
+
+中文：協助找出可行的解決方案及下一步行動。
+
+English: Help identify a practical solution and the next action.
+
+I：
+
+中文：鼓勵對方，並一起討論不同的解決方式。
+
+English: Encourage them and brainstorm alternative approaches together.
+
+S：
+
+中文：先了解對方的處境，再提供所需要的支持。
+
+English: Understand their situation and provide the support they need.
+
+C：
+
+中文：一起檢查問題細節，釐清具體困難與解法。
+
+English: Review the details together to clarify the problem and possible solutions.
+
+---
+
+## CATEGORY 4：人際溝通
+
+### Q13｜表達不同意見
+
+ZH：當你不同意組員提出的想法時，你通常會？
+
+EN：When you disagree with a teammate's suggestion, what do you usually do?
+
+D：
+
+中文：直接提出不同意見，並說明可行的替代方案。
+
+English: State my disagreement directly and suggest a practical alternative.
+
+I：
+
+中文：以開放的方式討論，鼓勵大家延伸更多想法。
+
+English: Discuss it openly and encourage the group to explore more ideas.
+
+S：
+
+中文：先理解對方的立場，再以友善方式提出自己的看法。
+
+English: Understand their perspective before expressing my own view respectfully.
+
+C：
+
+中文：透過資料及具體理由說明自己的判斷。
+
+English: Explain my reasoning using evidence and specific arguments.
+
+### Q14｜分享專案進度
+
+ZH：當你向組員回報自己的工作進度時，你比較傾向？
+
+EN：When reporting your progress to teammates, what is your preferred approach?
+
+D：
+
+中文：簡短說明成果、問題及下一步。
+
+English: Summarize the results, obstacles, and next steps.
+
+I：
+
+中文：透過對話分享成果、想法及新的可能性。
+
+English: Share progress, ideas, and new possibilities through conversation.
+
+S：
+
+中文：說明目前進度，並確認是否需要與其他組員協調。
+
+English: Explain my progress and check whether coordination is needed.
+
+C：
+
+中文：提供清楚的紀錄、詳細資訊及完成標準。
+
+English: Provide clear documentation, detailed information, and completion criteria.
+
+### Q15｜小組討論冷場
+
+ZH：當小組討論突然沒有人提出意見時，你通常會？
+
+EN：When a group discussion becomes quiet and no one is sharing ideas, what do you do?
+
+D：
+
+中文：提出一個明確的討論方向，讓大家繼續決策。
+
+English: Introduce a clear direction to help the group continue making decisions.
+
+I：
+
+中文：提出有趣的問題或新想法，活絡討論氣氛。
+
+English: Introduce an interesting question or idea to energize the discussion.
+
+S：
+
+中文：邀請較少發言的組員分享自己的想法。
+
+English: Invite quieter teammates to share their thoughts.
+
+C：
+
+中文：重新整理討論重點，提出尚未釐清的問題。
+
+English: Summarize the discussion and identify unresolved questions.
+
+### Q16｜接受回饋
+
+ZH：當組員對你的工作成果提出修改建議時，你通常會？
+
+EN：When a teammate suggests revisions to your work, what do you usually do?
+
+D：
+
+中文：確認最重要的修改項目，並儘快採取行動。
+
+English: Identify the most important revisions and act on them quickly.
+
+I：
+
+中文：和對方討論想法，看看能否產生更好的方案。
+
+English: Discuss their ideas and explore whether we can create a better solution.
+
+S：
+
+中文：先理解對方的期待，並尋找彼此都能接受的做法。
+
+English: Understand their expectations and find an approach that works for both of us.
+
+C：
+
+中文：檢查修改建議的依據、細節及預期效果。
+
+English: Examine the reasoning, details, and expected impact of the suggested changes.
+
+---
+
+## CATEGORY 5：壓力與衝突處理
+
+### Q17｜截止日前的壓力
+
+ZH：當專案截止日即將到來，但工作還沒完成時，你通常會？
+
+EN：When a project deadline is approaching and work remains unfinished, what do you usually do?
+
+D：
+
+中文：重新排序任務優先順序，集中處理最重要的工作。
+
+English: Reprioritize tasks and focus on completing the most important work.
+
+I：
+
+中文：鼓勵組員保持動力，並尋找有創意的解決方式。
+
+English: Encourage the team and look for creative ways to finish the work.
+
+S：
+
+中文：確認大家的工作負荷，協助需要支援的組員。
+
+English: Check everyone's workload and support teammates who need help.
+
+C：
+
+中文：逐項檢查剩餘工作，確保重要品質要求不被忽略。
+
+English: Review the remaining tasks to ensure critical quality requirements are not overlooked.
+
+### Q18｜組員發生衝突
+
+ZH：當兩位組員對工作方向產生衝突時，你通常會？
+
+EN：When two teammates disagree about the direction of the work, what do you usually do?
+
+D：
+
+中文：協助確定決策重點，讓專案能夠繼續前進。
+
+English: Identify the key decision points so the project can move forward.
+
+I：
+
+中文：鼓勵雙方交換想法，探索新的共同方案。
+
+English: Encourage both sides to exchange ideas and explore a new shared solution.
+
+S：
+
+中文：傾聽雙方感受，協助彼此理解與協調。
+
+English: Listen to both perspectives and help them understand each other.
+
+C：
+
+中文：根據需求、資料及評估標準比較不同方案。
+
+English: Compare the approaches using requirements, evidence, and evaluation criteria.
+
+### Q19｜計畫突然改變
+
+ZH：當老師臨時修改專案要求時，你通常會？
+
+EN：When your professor suddenly changes the project requirements, what do you usually do?
+
+D：
+
+中文：快速確認新的目標，調整計畫並開始執行。
+
+English: Quickly identify the new goals, adjust the plan, and begin execution.
+
+I：
+
+中文：將變動視為新的機會，提出其他可能的做法。
+
+English: Treat the change as an opportunity and suggest new possibilities.
+
+S：
+
+中文：先與組員確認大家能否適應新的工作安排。
+
+English: Check whether everyone can adapt to the new arrangements.
+
+C：
+
+中文：仔細比較新舊要求，確認需要修改的所有項目。
+
+English: Carefully compare the old and new requirements and identify what needs to change.
+
+### Q20｜組員未如期交付
+
+ZH：當一位組員沒有在約定期限內完成工作時，你通常會？
+
+EN：When a teammate misses an agreed deadline, what do you usually do?
+
+D：
+
+中文：確認新的完成期限，並調整任務以避免影響整體進度。
+
+English: Establish a revised deadline and adjust tasks to protect overall progress.
+
+I：
+
+中文：主動和對方討論，鼓勵一起找出新的處理方法。
+
+English: Start a conversation and encourage the teammate to find a new approach together.
+
+S：
+
+中文：先了解延遲原因，再協助安排合理的支援。
+
+English: Understand the reason for the delay and arrange appropriate support.
+
+C：
+
+中文：確認延遲造成的影響、未完成項目及改善計畫。
+
+English: Identify the impact, unfinished items, and a detailed recovery plan.
+
+---
+
+## CATEGORY 6：行為偏好排序
+
+第 21–24 題採四項排序。
+
+請使用者依照最符合自己到最不符合自己的順序排列。
+
+中文指示：
+
+請依照最符合你平常行為的程度，將以下四個選項由高到低排序。
+
+英文指示：
+
+Rank the following options from most like your usual behavior to least like your usual behavior.
+
+### Q21｜團隊中的自然貢獻
+
+ZH：在團隊合作中，哪些貢獻方式最符合你？
+
+EN：Which ways of contributing to a team feel most natural to you?
+
+D：
+
+推進目標與完成任務。
+
+Driving goals and completing tasks.
+
+I：
+
+分享創意與帶動討論。
+
+Sharing ideas and energizing discussions.
+
+S：
+
+支持組員與維持合作。
+
+Supporting teammates and maintaining collaboration.
+
+C：
+
+分析資訊與確保品質。
+
+Analyzing information and ensuring quality.
+
+### Q22｜理想工作環境
+
+ZH：以下哪些工作環境最能讓你發揮？
+
+EN：Which work environments help you perform at your best?
+
+D：
+
+有明確目標、決策空間與挑戰的環境。
+
+An environment with clear goals, decision-making freedom, and challenges.
+
+I：
+
+有自由交流、創意發揮與人際互動的環境。
+
+An environment with open communication, creativity, and social interaction.
+
+S：
+
+有互相支持、穩定節奏與合作共識的環境。
+
+An environment with mutual support, a steady pace, and shared understanding.
+
+C：
+
+有清楚標準、完整資訊與合理流程的環境。
+
+An environment with clear standards, reliable information, and structured processes.
+
+### Q23｜專案成功的關鍵
+
+ZH：以下哪些因素最能代表你心中的成功專案？
+
+EN：Which factors best represent a successful project to you?
+
+D：
+
+達成預定目標並產生具體成果。
+
+Achieving intended goals and delivering tangible results.
+
+I：
+
+具有創新想法並能有效影響他人。
+
+Creating innovative ideas and communicating them effectively.
+
+S：
+
+組員合作順暢並建立良好關係。
+
+Collaborating smoothly and building positive relationships.
+
+C：
+
+成果具有正確性、完整性及高品質。
+
+Producing accurate, complete, and high-quality work.
+
+### Q24｜希望被組員如何形容
+
+ZH：你最希望組員如何形容你的合作方式？
+
+EN：How would you most like your teammates to describe your collaboration style?
+
+D：
+
+果斷、有效率且值得信賴的行動者。
+
+A decisive, efficient, and dependable contributor.
+
+I：
+
+有創意、熱情且善於交流的夥伴。
+
+A creative, enthusiastic, and communicative teammate.
+
+S：
+
+體貼、穩定且樂於支持他人的夥伴。
+
+A considerate, consistent, and supportive teammate.
+
+C：
+
+細心、可靠且具有邏輯的分析者。
+
+A careful, reliable, and logical thinker.
+
+---
+
+# PART 10｜DISC SCORING ENGINE
+
+## 10.1 Scoring
+
+建立四個原始分數：
+
+D = 0
+
+I = 0
+
+S = 0
+
+C = 0
+
+前 20 題：
+
+每題選取的行為類型加 2 分。
+
+最後 4 題：
+
+每題排序第 1 名加 4 分。
+
+第 2 名加 3 分。
+
+第 3 名加 2 分。
+
+第 4 名加 1 分。
+
+全部完成後：
+
+前 20 題共 40 分。
+
+後 4 題共 40 分。
+
+原始總分固定為 80 分。
+
+單一類型原始分數範圍為 4–56 分。
+
+## 10.2 Normalized Profile
+
+每一類型的相對分數：
+
+Type Percentage = Type Raw Score / 80 × 100
+
+四種類型百分比合計為 100%。
+
+例如：
+
+D：17 分。
+
+I：15 分。
+
+S：18 分。
+
+C：30 分。
+
+總計：80 分。
+
+結果：
+
+D：21.25%。
+
+I：18.75%。
+
+S：22.50%。
+
+C：37.50%。
+
+主要人格：C。
+
+次要人格：S。
+
+這些百分比是問卷內的相對行為偏好占比，不是心理能力百分位或人格符合機率。
+
+若圖表取整數，使用一致的餘數分配方式，使顯示合計為 100%。
+
+## 10.3 Primary & Secondary Type
+
+最高原始分數為 Primary Type。
+
+次高原始分數為 Secondary Type。
+
+若同分：
+
+1. 比較最後四題排序加總。
+2. 比較四題中排名第一的次數。
+3. 若仍相同，依 Q24 的個人排序決定顯示順序。
+4. 清楚標示為混合型，不隱藏同分情況。
+
+如果第一及第二類型原始分數相差不超過 2 分，可顯示 Mixed Style。
+
+例如 C/S Style。
+
+主要動物仍以系統顯示順序呈現。
+
+## 10.4 Assessment Data
+
+儲存：
+
+- userId。
+- assessmentVersion。
+- questionId。
+- optionId。
+- rankings。
+- rawScores。
+- normalizedScores。
+- primaryType。
+- secondaryType。
+- completedAt。
+
+使用者可重新進行問卷。
+
+過去專案的歷史人格結果保留為快照，不因重新作答而修改。
+
+---
+
+# PART 11｜DISC RESULT PAGES
+
+## B4：DISC Results
+
+Route：/assessment/results
+
+標題：
+
+你的團隊合作原型
+
+Your Teaming Archetype
+
+UI：
+
+- 大型人格插畫卡。
+- 主要人格名稱。
+- 次要人格標籤。
+- D/I/S/C 四類偏好長條圖。
+- 三項核心特質。
+- 核心團隊優勢。
+- 可能需要留意的合作習慣。
+- 溝通偏好。
+- 互補夥伴推薦。
+- 可嘗試的專案角色。
+
+所有結果必須依真實問卷答案產生。
+
+### D — Tiger 老虎
+
+中文名稱：果斷行動者。
+
+英文名稱：The Driven Leader。
+
+特質：
+
+- 目標導向 / Goal-Oriented。
+- 行動迅速 / Action-Oriented。
+- 決策明確 / Decisive。
+
+核心優勢：
+
+你傾向快速掌握目標，將討論轉化為行動，並協助團隊維持執行效率。
+
+You tend to clarify goals, turn discussions into action, and help the team maintain execution efficiency.
+
+合作提醒：
+
+在追求進度時，可以適度確認其他組員的想法與需求。
+
+When focusing on progress, consider checking in with teammates about their ideas and needs.
+
+溝通偏好：
+
+明確目標、具體成果及清楚的下一步。
+
+Clear goals, concrete outcomes, and actionable next steps.
+
+互補推薦：
+
+C-Type 提供分析及品質檢查。
+
+S-Type 提供協調與合作支持。
+
+建議角色：
+
+Project Lead、Scrum Master、Project Execution、Business Development。
+
+### I — Peacock 孔雀
+
+中文名稱：創意溝通者。
+
+英文名稱：The Creative Communicator。
+
+特質：
+
+- 富有創意 / Creative。
+- 善於表達 / Expressive。
+- 樂於互動 / Socially Engaged。
+
+核心優勢：
+
+你傾向透過想法、表達與人際互動，為團隊帶來創意及討論動能。
+
+You tend to bring creativity and energy to a team through ideas, communication, and interpersonal engagement.
+
+合作提醒：
+
+可以將創意轉化為具體任務，並定期確認執行進度。
+
+Turn creative ideas into concrete tasks and regularly review progress.
+
+溝通偏好：
+
+開放討論、正向互動及分享想法的空間。
+
+Open discussions, positive interactions, and opportunities to exchange ideas.
+
+互補推薦：
+
+C-Type 提供結構與可行性分析。
+
+S-Type 協助整合團隊需求。
+
+建議角色：
+
+Presentation Lead、Marketing、UI/UX Design、User Research。
+
+### S — Koala 無尾熊
+
+中文名稱：穩定協作者。
+
+英文名稱：The Supportive Collaborator。
+
+特質：
+
+- 善於傾聽 / Attentive Listener。
+- 穩定可靠 / Dependable。
+- 重視合作 / Collaborative。
+
+核心優勢：
+
+你傾向建立穩定的合作關係，理解組員需求並協助維持團隊共識。
+
+You tend to build stable working relationships, understand teammates' needs, and maintain team alignment.
+
+合作提醒：
+
+除了支持組員，也可以主動表達自己的想法及工作界線。
+
+Alongside supporting others, consider expressing your own ideas and working boundaries.
+
+溝通偏好：
+
+友善、清楚、具互相支持的溝通方式。
+
+Respectful, clear, and supportive communication.
+
+互補推薦：
+
+D-Type 協助推進決策。
+
+I-Type 帶動創意與互動。
+
+建議角色：
+
+Team Coordinator、User Research、Communication Lead、Project Support。
+
+### C — Owl 貓頭鷹
+
+中文名稱：分析策略家。
+
+英文名稱：The Analytical Strategist。
+
+特質：
+
+- 注重細節 / Detail-Oriented。
+- 數據導向 / Data-Driven。
+- 重視品質 / Quality-Focused。
+
+核心優勢：
+
+你傾向透過系統化思考、資料分析及細節檢查，協助團隊建立可靠且高品質的成果。
+
+You tend to support reliable, high-quality team outcomes through systematic thinking, data analysis, and attention to detail.
+
+合作提醒：
+
+資訊尚未完全確定時，可以與團隊討論適合的決策時機，避免過度延後執行。
+
+When information is incomplete, discuss an appropriate decision point with the team to avoid unnecessary delays.
+
+溝通偏好：
+
+清楚的資訊、合理的分析依據及明確品質標準。
+
+Clear information, evidence-based reasoning, and defined quality standards.
+
+互補推薦：
+
+D-Type 協助加快行動及決策。
+
+I-Type 協助創意表達及成果展示。
+
+建議角色：
+
+Data Analyst、System Architect、Quality Assurance、Business Analyst。
+
+所有互補推薦為合作建議，不是固定人格配對規則。
+
+任何人格都能選擇任何專案角色。
+
+按鈕：
+
+Next: Select Skills／下一步：選擇專長。
+
+Navigation：
+
+B4 → B5。
+
+---
+
+# PART 12｜SKILLS & CAPABILITIES
+
+## B5：Skills & Capabilities
+
+Route：/profile/skills
+
+標題：
+
+選擇你的核心專長
+
+Select Your Core Skills
+
+採用 Figma 原型的分類白色卡片及膠囊技能標籤。
+
+### Hard Skills
+
+| 中文 | English |
+|---|---|
+| 統計分析（R/SPSS） | Statistical Analysis (R/SPSS) |
+| Canva／簡報設計 | Canva / Slide Design |
+| Excel 財務建模 | Excel / Financial Modeling |
+| Python 程式設計 | Python / Coding |
+| FastAPI 後端開發 | FastAPI / Backend |
+| 網頁前端開發 | Frontend Development |
+| 資料庫與 SQL | Database & SQL |
+| 系統分析與 UML | System Analysis & UML |
+| UI/UX 設計 | UI/UX Design |
+| Figma 原型設計 | Figma Prototyping |
+| 商業分析 | Business Analysis |
+| 市場研究 | Market Research |
+| 使用者調研 | User Research |
+| 資料視覺化 | Data Visualization |
+| 財務分析 | Financial Analysis |
+| 專案管理 | Project Management |
+| 文案撰寫 | Copywriting |
+| 影片剪輯 | Video Editing |
+| AI 工具應用 | AI Tools |
+| 外語能力 | Foreign Languages |
+
+### Soft Skills
+
+| 中文 | English |
+|---|---|
+| 團隊溝通 | Team Communication |
+| 時間管理 | Time Management |
+| 抗壓韌性 | Stress Resilience |
+| 衝突協調 | Conflict Resolution |
+| 邏輯解題 | Logical Problem Solving |
+| 團隊合作與同理心 | Teamwork & Empathy |
+| 領導能力 | Leadership |
+| 簡報與提案 | Presentation & Pitching |
+| 創意思考 | Creative Thinking |
+| 組織規劃 | Organization & Planning |
+| 自主學習 | Self-Directed Learning |
+| 細節與品質管理 | Attention to Detail & Quality |
+
+技能可複選。
+
+提供：
+
+- 搜尋技能。
+- 分類。
+- 新增自訂技能。
+- 選取狀態。
+- 清除選取。
+- Top 4 核心專長設定。
+
+### Language Certifications
+
+提供可複選標籤：
+
+- TOEIC 900+。
+- TOEFL iBT 100+。
+- JLPT N1。
+- IELTS 7.5+。
+- 其他語言檢定。
+
+支援自訂檢定名稱與成績。
+
+所有自填能力及檢定標示為 Self-reported。
+
+不得因校園信箱已驗證而將技能顯示為官方認證。
+
+### Portfolio & Evidence
+
+按鈕：
+
+新增 GitHub／作品集連結
+
+Add GitHub / Portfolio Link
+
+支援多筆外部連結：
+
+- GitHub Repository。
+- Behance。
+- Canva。
+- Notion。
+- Google Drive。
+- 個人網站。
+- 雲端 PDF。
+- Other。
+
+欄位：
+
+- 作品名稱。
+- URL。
+- 平台類型。
+- 作品簡介。
+- 作品公開範圍。
+
+可新增、編輯、刪除。
+
+驗證合法 HTTP/HTTPS URL。
+
+提醒：
+
+作品集可能包含真實姓名或個人聯絡資訊。公開前必須由本人確認。
+
+### Optional Coursework
+
+提供選填：
+
+- 相關課程名稱。
+- 課堂成果。
+- 修課成績。
+- 專業證照。
+- 其他能力證明。
+
+按鈕：
+
+Save Profile／儲存個人檔案。
+
+Navigation：
+
+B5 → B6。
+
+## B6：Profile Complete
+
+Route：/profile/complete
+
+標題：
+
+你已準備好開始組隊！
+
+You're Ready to Match!
+
+白色匿名數位名片。
+
+顯示：
+
+- Candidate #A82。
+- MIS Junior。
+- Owl / C-Type。
+- Verified Campus Email。
+- Top 4 Skills。
+- Portfolio Links。
+- Positive Badges。
+- Completed Projects。
+
+隱私提示：
+
+媒合階段僅公開你的匿名代號、合作風格及經授權的能力資料。
+
+Your anonymous ID, teamwork style, and authorized skill information are shared during matching.
+
+匿名代號由系統建立且持續保存。
+
+按鈕：
+
+- Explore Courses／探索課程。
+- Edit Profile & Skills／編輯個人檔案。
+
+---
+
+# PART 13｜MODULE C：COURSE HUB & COMMITMENT
+
+## C1：Course Search
+
+Route：/courses
+
+中文標題：校園組隊首頁。
+
+英文標題：NCCU Teaming Hub。
+
+頂部：
+
+- 個人歡迎文字。
+- 課程搜尋。
+- 學期篩選。
+
+搜尋支援：
+
+課程名稱、課程代碼、教師姓名。
+
+Semester Filter：
+
+- 115-1／Fall 2026。
+- 114-2／Spring 2026。
+- 歷史課程／Past Archives。
+
+區塊：
+
+My Enrolled Courses／我的修習課程。
+
+Active Teaming Across Campus／校園進行中課程。
+
+課程卡片：
+
+- Course Code。
+- Course Name。
+- Professor。
+- Credits。
+- Semester。
+- Student Count。
+- Team Size。
+- Teaming Deadline。
+- Teaming Progress。
+- Recruitment Status。
+
+Demo：
+
+MIS 302001。
+
+資訊管理。
+
+Management Information Systems。
+
+李怡慧教授。
+
+3 學分。
+
+Fall 2026。
+
+60 Students。
+
+以上為示範課程資料，正式上線須由合法授權的課程資料來源取得。
+
+按鈕：
+
+Enter Teaming Hall／進入組隊大廳。
+
+Navigation：
+
+首次進入課程 → C1.5。
+
+已完成課程偏好設定 → C2。
+
+正式版本中只有已驗證修課學生能參與該課程媒合。
+
+未修習課程可顯示簡介，但不能直接加入正式課堂組隊。
+
+## C1.5：Course Teaming Preferences
+
+Route：/courses/:courseId/preferences
+
+中文標題：
+
+設定你的課堂合作目標。
+
+英文標題：
+
+Course Teaming Preferences。
+
+說明：
+
+每個人對不同課程都有不同的投入程度及期待。先對齊合作目標，有助於找到適合的組員。
+
+Everyone has different expectations and availability for each course. Align your goals to find compatible teammates.
+
+Question 1：
+
+每週預計投入多少時間？
+
+How much time can you commit each week?
+
+單選：
+
+- 少於 3 小時／Less than 3 hours。
+- 3–5 小時／3–5 hours。
+- 6–8 小時／6–8 hours。
+- 超過 8 小時／More than 8 hours。
+
+Question 2：
+
+本課程的核心目標是什麼？
+
+What is your primary goal for this course?
+
+單選：
+
+A. 學期成績衝刺 90 分以上。
+
+Aim for A+.
+
+B. 累積實戰作品集。
+
+Build a Portfolio for My Resume.
+
+C. 平穩修過、取得學分即可。
+
+Pass Smoothly / Credit Only.
+
+D. 結交跨系人脈與探索新領域。
+
+Cross-Disciplinary Networking.
+
+E. 為商業競賽或創業提案做準備。
+
+Case Competition / Startup Preparation.
+
+F. 自訂其他目標。
+
+Other.
+
+選擇 Other 後展開文字輸入。
+
+額外選填：
+
+- 偏好的開會時段。
+- 線上、實體或混合開會。
+- 希望學習的新技能。
+
+這些額外欄位作為媒合說明及協作共識參考。
+
+不得將較低投入程度的學生標示為不負責任。
+
+按鈕：
+
+Confirm & Enter Teaming Hall／確認並進入組隊大廳。
+
+每堂課單獨保存 Course Preferences。
+
+## C2：Course Teaming Hub
+
+Route：/courses/:courseId/hub
+
+頂部：
+
+- 返回課程首頁。
+- 課堂名稱。
+- 教師。
+- 學期。
+- 課堂切換。
+- 通知鈴鐺。
+- 組隊截止倒數。
+
+中文：
+
+距離組隊截止還有 5 天。
+
+English：
+
+Teaming Closes in 5 Days.
+
+統計看板：
+
+- 全班人數／Total Students。
+- 已滿組別／Full Teams。
+- 招募中組別／Recruiting Teams。
+- 開放邀請中同學／Open to Invitations。
+
+數值必須由實際資料動態計算。
+
+禁止直接使用不一致的 Figma 展示數字。
+
+### Main Card A
+
+尋找組員。
+
+Find Teammates.
+
+說明：
+
+建立新小組或登記現有小組，尋找合適的合作夥伴。
+
+Create or register your team and find compatible teammates.
+
+按鈕：
+
+建立／管理組別。
+
+Create / Manage Team.
+
+Navigation：
+
+C2 → C2.5。
+
+### Main Card B
+
+加入現有小組。
+
+Join an Existing Team.
+
+說明：
+
+依照你的專長、合作風格及課程目標探索招募中的小組。
+
+Explore recruiting teams based on your skills, teamwork style, and course goals.
+
+按鈕：
+
+探索推薦小組。
+
+Explore Teams.
+
+Navigation：
+
+C2 → D4。
+
+### Additional Sections
+
+- My Current Team。
+- Pending Requests。
+- Recommended Matches。
+- Open to Invitations Toggle。
+
+Open to Invitations 可由學生自行開啟或關閉。
+
+已正式加入組別後，相關開放招募狀態需同步更新。
+
+---
+
+# PART 14｜MODULE D1：TEAM LEADER FINDING MEMBERS
+
+主線一：組長找組員。
+
+## C2.5：Create / Register Team
+
+Route：/courses/:courseId/teams/create
+
+提供兩種建立模式：
+
+Mode A：
+
+Create a New Team／建立新組別。
+
+Mode B：
+
+Register an Existing Team／登記已有組別。
+
+### Mode A：建立新組別
+
+欄位：
+
+- Team Name。
+- Project Topic。
+- Team Description。
+- Target Team Size。
+- Primary Course Goal。
+- Weekly Commitment。
+- Required Skills。
+- Open Roles。
+- Preferred Meeting Time。
+- Collaboration Norms。
+
+建立者自動成為 Team Leader。
+
+預設成員數為 1。
+
+### Mode B：登記已有組別
+
+額外顯示：
+
+- Current Members。
+- Add Member。
+- Anonymous Candidate ID。
+- DISC Type。
+- Existing Role。
+- Current Size。
+- Open Slots。
+- Target Team Size。
+
+範例：
+
+FinTech Horizon。
+
+現有 3 人。
+
+Tiger、Peacock、Koala。
+
+目標 4 人。
+
+剩餘 1 名。
+
+允許組長暫時記錄現有成員的 DISC 類型。
+
+但未經本人接受的成員需標示 Pending Confirmation，不能直接建立正式 Membership。
+
+組長可透過正式邀請讓既有成員確認身分。
+
+組長不得任意替其他學生確認入隊。
+
+按鈕：
+
+Save and Find Teammates／儲存並尋找組員。
+
+Navigation：
+
+C2.5 → C3。
+
+## C3：Open to Invitations
+
+Route：/courses/:courseId/candidates
+
+中文標題：
+
+開放邀請中同學。
+
+英文：
+
+Open to Invitations.
+
+數量依實際資料顯示。
+
+Filter Chips：
+
+- All。
+- Owl。
+- Tiger。
+- Peacock。
+- Koala。
+- Hard Skills。
+- Soft Skills。
+- Weekly Commitment。
+- Primary Goal。
+
+Sort Options：
+
+- 推薦契合度。
+- 技能符合程度。
+- 目標一致性。
+
+Candidate Card：
+
+- DISC 動物頭像。
+- 匿名代號。
+- 系所年級。
+- DISC 類型。
+- 契合度。
+- 核心技能。
+- 投入時間。
+- 課程目標。
+- 作品集圖示。
+- 正向勳章。
+
+範例：
+
+Candidate #B14。
+
+MIS Senior。
+
+Tiger / D-Type。
+
+Python / FastAPI。
+
+95% Synergy。
+
+媒合百分比為範例，實際使用動態演算法。
+
+主要按鈕：
+
+View Profile／查看檔案。
+
+Invite／邀請。
+
+點擊卡片 → D1。
+
+快速邀請按鈕 → D2。
+
+## D1：Candidate Profile
+
+Route：/courses/:courseId/candidates/:candidateId
+
+顯示：
+
+- 匿名代號。
+- DISC 動物。
+- 系級。
+- 簡短行為特質說明。
+- Hard Skills。
+- Soft Skills。
+- Language Certifications。
+- Course Commitment。
+- Primary Goal。
+- Portfolio。
+- Completed Projects。
+- Positive Badges。
+- Explain This Match。
+
+範例：
+
+Candidate #B14。
+
+資管系大四。
+
+Tiger。
+
+Python / FastAPI。
+
+已完成 2 次專案。
+
+時間管理勳章 ×4。
+
+新使用者顯示 New，不因缺乏歷史紀錄降低推薦分數。
+
+按鈕：
+
+Invite Candidate to Team／邀請加入小組。
+
+## D2：Send Invitation Dialog
+
+Component：InvitationModal
+
+Modal 內容：
+
+- 邀請對象。
+- 欲加入的小組。
+- 小組目前人數。
+- 預期角色。
+- 合作目標。
+- 每週投入時間。
+- 開會共識。
+- 邀請留言。
+
+角色可複選：
+
+- 系統架構與後端負責人。
+- 資料分析。
+- 商業分析。
+- 簡報視覺。
+- Scrum 時程管理。
+- 使用者調研。
+
+按鈕：
+
+Confirm & Send Invitation／確認並發送邀請。
+
+成功建立 Request：
+
+type = INVITATION。
+
+status = PENDING。
+
+expiresAt = min(createdAt + 48 hours, courseDeadline)。
+
+禁止重複送出相同的有效邀請。
+
+Navigation：
+
+D2 → D3。
+
+## D3：Invitation Sent Feedback
+
+Route：/requests/:requestId/invitation-sent
+
+大型綠色勾選圖示。
+
+標題：
+
+邀請已送出！
+
+Invitation Sent!
+
+說明：
+
+已成功發送邀請，請對方於 48 小時內回覆。
+
+Your invitation has been sent. The recipient has up to 48 hours to respond.
+
+48 小時為有效回覆期限，而不是保證對方一定會回覆。
+
+按鈕：
+
+- Check Notification Center／查看通知中心。
+- Return to Teaming Hub／返回組隊大廳。
+- Back to Candidates／返回候選人列表。
+
+## E1-L：Leader Request Accepted
+
+組長在 Sent Requests 中收到 Accepted 狀態。
+
+若候選人確認加入：
+
+- 更新正式組員名單。
+- 更新剩餘缺額。
+- 更新招募狀態。
+- 更新通知。
+
+若小組額滿：
+
+進入 E1.1。
+
+## E1.1：Team Complete Celebration
+
+標題：
+
+你的團隊已到齊！
+
+Your Team Is Complete!
+
+顯示：
+
+- 小組名稱。
+- 全部正式組員。
+- 成員人數。
+- 目前課堂目標。
+
+按鈕：
+
+- View Team。
+- Contact New Teammate。
+- Open Team Chat。
+
+## E1.2：Private 1:1 Chat
+
+Route：/conversations/:conversationId
+
+只有在雙方確認入隊關係後，才開放相應的 1:1 私密對話。
+
+畫面：
+
+- 白色聊天標頭。
+- 對方頭像。
+- 小組名稱。
+- 暖米色聊天背景。
+- 白色接收訊息。
+- 珊瑚粉發送訊息。
+- 固定底部輸入欄。
+
+具備返回組別及通知中心路徑。
+
+---
+
+# PART 15｜MODULE D2：STUDENT LOOKING FOR TEAMS
+
+主線二：學生找小組。
+
+## D4：Recommended Teams
+
+Route：/courses/:courseId/teams
+
+標題：
+
+推薦小組。
+
+Recommended Teams.
+
+Filter Chips：
+
+- All。
+- Top Fit (>90%)。
+- Tech / Dev。
+- Data & Stats。
+- Business。
+- Design。
+- Course Goals。
+- Commitment。
+
+Team Card：
+
+- Team Name。
+- Match Score。
+- Recruitment Status。
+- Current Members / Capacity。
+- DISC Avatar Group。
+- Open Roles。
+- Required Skills。
+- Weekly Commitment。
+- Primary Goal。
+- Project Topic。
+
+Demo：
+
+DataSphere AI。
+
+96% Match。
+
+3/4 Confirmed Members。
+
+Aim for A+。
+
+Needs Data Analysis。
+
+Owl 為風格互補提示，而不是強制入隊資格。
+
+按鈕：
+
+View Team Details／查看小組詳情。
+
+Navigation：
+
+D4 → D5。
+
+## D5：Team Details
+
+Route：/teams/:teamId
+
+白色卡片分區：
+
+1. Team Overview。
+2. Current Team Chemistry。
+3. Skills Sought & Matched。
+4. Meeting Rhythm。
+5. Collaboration Norms。
+6. Why This Team Matches You。
+7. Open Roles。
+
+Demo Team：
+
+DataSphere AI。
+
+目前 3/4 人。
+
+Member A：Tiger，衝刺組長。
+
+Member B：Peacock，簡報提案。
+
+Member C：Koala，團隊協調。
+
+空缺角色：資料分析與品質架構。
+
+小組目標：學期 90+。
+
+投入時間：6–8 小時／週。
+
+顯示推薦原因：
+
+- 你的統計分析能力符合小組需求。
+- 你們對投入時間具有相似期待。
+- 你們具有共同課程目標。
+
+匿名媒合階段不顯示組員真實姓名。
+
+按鈕：
+
+Apply to Team／申請加入小組。
+
+Navigation：
+
+D5 → D6。
+
+## D6：Apply Confirmation Dialog
+
+Component：ApplicationModal
+
+顯示：
+
+Candidate #A82。
+
+Owl。
+
+申請小組名稱。
+
+選擇欲填補角色：
+
+- Data Analyst & Quality Architect。
+- UML System Planner。
+
+勾選自己能貢獻的專長：
+
+- 統計分析。
+- Excel 財務模型。
+- 其他已建立的技能。
+
+可填寫簡短申請留言。
+
+顯示：
+
+- 小組投入時間。
+- 課程目標。
+- 開會共識。
+
+按鈕：
+
+Submit Application／送出入隊申請。
+
+建立 Request：
+
+type = APPLICATION。
+
+status = PENDING。
+
+Navigation：
+
+D6 → D7。
+
+## D7：Application Sent Feedback
+
+標題：
+
+申請已送出！
+
+Application Submitted!
+
+說明：
+
+申請已送出，組長可於 48 小時內回覆。
+
+Your application has been submitted. The team leader has up to 48 hours to respond.
+
+按鈕：
+
+- Check My Requests／查看我的申請。
+- Check Received Invitations／查看收到的邀請。
+- Return to Teaming Hub／返回組隊大廳。
+
+Check My Requests → E1 Sent Requests。
+
+Check Received Invitations → E1 Received。
+
+---
+
+# PART 16｜MODULE E：NOTIFICATION & MATCH CONFIRMATION
+
+## E1：Notifications & Requests
+
+Route：/requests
+
+兩個主要 Tabs：
+
+Received／收到的請求。
+
+Sent Requests／已送出的請求。
+
+Received 包含：
+
+- 學生收到的小組邀請。
+- 組長收到的入隊申請。
+
+Sent Requests 包含：
+
+- 學生已送出的申請。
+- 組長已送出的邀請。
+
+Request Card：
+
+- Request Type。
+- Sender。
+- Recipient。
+- Team Name。
+- Candidate ID。
+- Proposed Role。
+- Match Score。
+- Invitation Message。
+- Created At。
+- Expires At。
+- Status。
+
+Status：
+
+PENDING。
+
+ACCEPTED。
+
+DECLINED。
+
+WITHDRAWN。
+
+EXPIRED。
+
+TEAM_FULL。
+
+CLOSED。
+
+Received Pending Request：
+
+Accept／接受。
+
+Decline／婉拒。
+
+View Details／查看詳情。
+
+Sent Pending Request：
+
+Withdraw Request／撤回請求。
+
+View Details／查看詳情。
+
+未讀數量必須與 Bottom Navigation 同步。
+
+## E2：Accept Match Dialog
+
+Component：AcceptMatchModal
+
+標題：
+
+確認加入小組？
+
+Confirm Team Formation?
+
+顯示：
+
+- Team Name。
+- Candidate ID。
+- Current Members。
+- Members After Acceptance。
+- Expected Role。
+- Match Score。
+- Weekly Commitment。
+- Primary Goal。
+- Meeting Expectations。
+
+提示：
+
+確認加入即代表你已了解並同意目前的小組合作目標、投入程度與開會共識。
+
+By confirming, you acknowledge and agree to the team's current goals, commitment, and meeting expectations.
+
+按鈕：
+
+Confirm & Enter Team Space／確認並進入小組空間。
+
+組長接受申請，或學生接受組長邀請，均代表雙方已透過發起與接受完成同意。
+
+後端使用 Transaction 進行以下操作：
+
+1. 驗證請求仍為 Pending。
+2. 驗證尚未過期。
+3. 驗證課程組隊期限。
+4. 驗證學生尚未加入其他同課程正式小組。
+5. 驗證小組仍有缺額。
+6. 建立 Team Membership。
+7. 更新 Request 為 Accepted。
+8. 關閉該學生其他互斥的入隊請求。
+9. 更新小組成員數量。
+10. 若額滿，關閉招募及剩餘 Pending 入隊請求。
+11. 發送雙方通知。
+12. 更新課程統計。
+13. 啟用小組協作空間。
+14. 向正式組員揭露彼此真實姓名。
+
+若兩位學生同時爭取最後一個名額，僅允許一人成功。
+
+不得出現超額入隊。
+
+Navigation：
+
+E2 → F1。
+
+## E3：Request Declined & Alternatives
+
+Route：/requests/:requestId/declined
+
+避免使用羞辱性或「你配對失敗」等文字。
+
+中文：
+
+這次沒有形成組隊關係，但還有其他適合你的合作選擇。
+
+English：
+
+This match was not finalized, but there are still other teams and teammates to explore.
+
+區塊：
+
+Smart Alternative Recommendations／智慧替代推薦。
+
+若使用者為一般學生，推薦其他符合條件的小組。
+
+若使用者為組長，推薦其他可邀請候選人。
+
+Demo：
+
+FinTech Horizon。
+
+91% Match。
+
+按鈕：
+
+- Explore More Teams。
+- Explore More Candidates。
+- Return to Teaming Hub。
+
+婉拒後仍可繼續探索，不形成流程死路。
+
+---
+
+# PART 17｜MODULE F：TEAM COLLABORATION HUB
+
+## F1：Team Match Success
+
+Route：/teams/:teamId/success
+
+顯示 Confetti 慶祝動畫。
+
+若小組額滿：
+
+組隊成功！
+
+Team Match Successful!
+
+若已成功加入但尚有缺額：
+
+你已成功加入小組！
+
+You've Joined the Team!
+
+Demo：
+
+DataSphere AI。
+
+4/4 Members。
+
+🐯 Jason。
+
+🦚 Alex。
+
+🐨 Tina。
+
+🦉 Mary Lu。
+
+畫面：
+
+- 全員動物頭像。
+- 姓名。
+- 小組目標。
+- 核心能力。
+- 開會共識。
+
+按鈕：
+
+View Roster & Skills／查看成員與技能。
+
+Enter Team Chat／進入小組聊天室。
+
+## F2：Team Members & Skills
+
+Route：/teams/:teamId/members
+
+標題：
+
+小組成員與技能。
+
+Team Members & Skills.
+
+每位成員卡片：
+
+- Avatar。
+- Name。
+- DISC Type。
+- Department。
+- Academic Year。
+- Role。
+- Top Skills。
+- Positive Badges。
+- Portfolio Links。
+
+目前使用者以淺粉色背景及 You／你 標籤高亮。
+
+不顯示不必要的性別、學號及私人聯絡資訊。
+
+### Team Skills Radar Chart
+
+建立四維雷達圖：
+
+- 程式開發／Programming & Development。
+- 商業架構／Business Architecture。
+- 簡報設計／Presentation & Design。
+- 專案推進／Project Execution。
+
+雷達圖使用品牌粉色半透明填色、深珊瑚紅外框。
+
+每項覆蓋率依小組需求與實際技能計算。
+
+公式：
+
+Category Coverage = 已由至少一名正式組員具備的需求技能權重 / 該類別全部需求技能權重 × 100。
+
+整體覆蓋率：
+
+四個有效技能類別的平均值。
+
+沒有設定需求技能的類別顯示 Not Assessed／尚未設定，不強制計算。
+
+Demo 可呈現 98% 示例，但正式數值不得寫死。
+
+按鈕：
+
+Open Team Chat／進入聊天室。
+
+## F3：Private Team Chat
+
+Route：/teams/:teamId/chat
+
+UI 延續 Figma 第 46、56 頁的聊天視覺。
+
+頂部導覽：
+
+- 返回我的小組。
+- Team Name。
+- Member Count。
+- Course Name。
+- Team Info。
+- Collaboration Tools。
+- Cafe Perks。
+
+Demo：
+
+DataSphere AI (4)。
+
+資訊管理課程。
+
+### 外部協作捷徑
+
+提供：
+
+- Microsoft Teams 通話。
+- Google Drive 共享資料夾。
+
+組長可設定有效的 HTTPS 連結。
+
+正式串接第三方 OAuth 前，只提供經使用者設定的捷徑。
+
+不得宣稱已建立真實會議或資料夾，除非 API 操作已成功。
+
+### Role Growth Modal
+
+首次進入小組聊天室，自動顯示角色成長選擇彈窗。
+
+標題：
+
+選擇你在本專案中期待擔當的角色。
+
+Choose the role you want to explore in this project.
+
+選項：
+
+- 商業分析／Business Analysis。
+- 資料架構／Data Architecture。
+- 簡報視覺／Presentation & Visual Design。
+- Scrum 進度管理／Scrum Project Management。
+- 使用者調研／User Research。
+
+允許選擇與自身 DISC 或既有技能不同的角色。
+
+例如：
+
+貓頭鷹使用者可選擇商業分析或簡報提案。
+
+角色成長功能目的為鼓勵探索，不限制學生發展。
+
+儲存至 TeamMembership.growthRole。
+
+### Chat Message System
+
+支援：
+
+- 即時文字訊息。
+- 表情符號。
+- 安全外部連結。
+- 附件上傳。
+- 時間戳記。
+- 系統通知。
+- 未讀數量。
+- 排程投票卡片。
+- 期中回饋提醒。
+- 期末互評提醒。
+
+接收方：
+
+白色圓角訊息氣泡。
+
+發送方：
+
+珊瑚粉圓角訊息氣泡。
+
+底部固定：
+
++ 擴充功能按鈕。
+
+文字輸入框。
+
+發送按鈕。
+
+只有正式組員可存取聊天室。
+
+使用安全傳輸與適當儲存保護。
+
+未實作端對端加密前，不得宣稱 E2EE。
+
+## F3.1：Chat Action Sheet
+
+點擊 + 展開底部 Action Sheet。
+
+三大主要微工具：
+
+1. Campus Cafe Perks。
+2. Meeting Scheduler。
+3. Midterm Pulse Check。
+
+額外附件操作可放在獨立區域。
+
+## F3.2：Campus Cafe Perks
+
+中文：
+
+校園生活圈合作福利。
+
+英文：
+
+Campus Cafe Perks.
+
+示範：
+
+第一次實體開會咖啡 9 折券。
+
+10% Off Your First In-Person Team Meeting Coffee.
+
+Demo 店家：
+
+路易莎木柵店。
+
+顯示：
+
+- 店家名稱。
+- 折扣內容。
+- 有效期限。
+- 使用規則。
+- QR Code 或 Barcode。
+- Redeem Status。
+
+Demo Code 必須明確標示為示意，不可真實兌換。
+
+正式功能需要店家合作授權及後端核銷。
+
+每張優惠券須有唯一識別碼，防止重複兌換。
+
+## F3.3：Meeting Scheduler
+
+Route：/teams/:teamId/scheduler
+
+採用 When2meet-style 空堂熱力圖，不需跳轉外部網站。
+
+建立投票欄位：
+
+- Meeting Title。
+- Date Range。
+- Daily Time Range。
+- Meeting Duration。
+- Poll Deadline。
+- Meeting Type。
+
+Meeting Type：
+
+In-person。
+
+Online。
+
+Hybrid。
+
+組員可於日期與時間矩陣選取有空的時段。
+
+支援手機觸控逐格選取。
+
+熱力圖：
+
+- 無人有空：淺灰米色。
+- 少數人有空：淺粉。
+- 多數人有空：深粉。
+- 全員有空：綠色高亮。
+
+每格同時顯示或可查詢人數，不能僅靠顏色辨認。
+
+推薦：
+
+- 全員有空的連續時段。
+- 參與人數最多的時段。
+- 符合所需會議時長的時段。
+
+組長選擇最終時段後：
+
+- 更新 Meeting Poll。
+- 建立 Meeting Record。
+- 發送系統訊息至聊天室。
+- 更新我的小組首頁。
+
+Timezone：
+
+Asia/Taipei。
+
+## F3.4：Midterm Pulse Check
+
+Route：/teams/:teamId/pulse-check
+
+中文：
+
+期中匿名狀態回報。
+
+英文：
+
+Midterm Pulse Check.
+
+題目一：
+
+分工進度是否如預期？
+
+How is your team's task progress?
+
+選項：
+
+- 如期進行／On Track。
+- 有點延遲／Slightly Delayed。
+- 嚴重落後／Seriously Delayed。
+
+題目二：
+
+溝通節奏是否順暢？
+
+How smoothly is your team communicating?
+
+選項：
+
+- 非常順暢／Very Smooth。
+- 還在磨合／Still Adjusting。
+- 溝通困難／Communication Difficulties。
+
+題目三：
+
+你有什麼正向、具體的改善建議？
+
+What constructive suggestions could improve your team's collaboration?
+
+文字輸入，選填。
+
+送出後：
+
+Thanks for your feedback。
+
+感謝你的回饋。
+
+回饋結果以「小組整體氣溫計」呈現：
+
+- 合作順暢。
+- 需要稍微調整。
+- 建議安排一次團隊溝通。
+
+不公開個別回答。
+
+至少三位組員完成且符合隱私門檻後才顯示聚合結果。
+
+小型團隊不展示可能辨認出特定作答者的精確分布、原始文字或單人結果。
+
+不宣稱小團隊回饋能保證完全無法辨認身分。
+
+匿名回饋識別資料與回饋內容應隔離存取。
+
+---
+
+# PART 18｜MODULE G：POST-PROJECT & B2B
+
+## G1：Peer Review & Feedback
+
+Route：/teams/:teamId/peer-review
+
+觸發：
+
+學期第 16–18 週或管理者設定的專案結案日期。
+
+聊天室頂部顯示：
+
+期末專案互評已開放。
+
+Final Project Peer Review Is Now Open.
+
+每位組員針對其他正式組員進行互評。
+
+### Public Positive Badges
+
+公開正向榮譽勳章，可複選。
+
+| 中文 | English |
+|---|---|
+| 邏輯架構 | Logical Architecture |
+| 簡報視覺 | Visual & Pitch Design |
+| 時間管理救星 | Time Management Hero |
+| 團隊合作與同理心 | Teamwork & Empathy |
+| 問題解決 | Problem Solving |
+
+每位評價者對同一組員的同一種勳章只能授予一次。
+
+勳章發放後同步至：
+
+- Profile。
+- B6。
+- D1。
+- F2。
+- G2。
+
+### Private Platform Feedback
+
+不公開給學生或企業。
+
+欄位：
+
+願意再次合作程度。
+
+Willingness to Collaborate Again.
+
+1–5 星。
+
+是否有惡意失聯。
+
+Ghosting / Missing in Action.
+
+Yes / No。
+
+是否有未依約交付成果。
+
+Failure to Deliver.
+
+Yes / No。
+
+補充說明：
+
+Optional Comment。
+
+負面回饋與公開勳章分開保存。
+
+負面指控不得直接視為已證實違規。
+
+僅授權平台人員能為必要的爭議處理使用。
+
+提供人工審核、檢舉及申訴機制。
+
+不得將私人負面互評直接用於公開排名、羞辱或企業人才淘汰。
+
+### Reward System
+
+完成互評可獲得平台點數。
+
+點數可兌換校園生活圈合作福利。
+
+同一學生、同一課程、同一專案僅能領取一次完成互評獎勵。
+
+點數獎勵與給予正向評價的多寡無關，避免誘導不真實互評。
+
+按鈕：
+
+Complete Review & Generate Passport／完成互評並生成專案護照。
+
+Navigation：
+
+G1 → G2。
+
+## G2：Digital Project Passport
+
+Route：/passport/:projectId
+
+中文標題：
+
+數位專案護照。
+
+英文標題：
+
+Digital Project Passport.
+
+### Visual Card Design
+
+建立高質感數位成果卡。
+
+視覺：
+
+- 奶油米白背景。
+- 白色大圓角卡片。
+- 珊瑚粉品牌線條。
+- DISC 動物徽章。
+- 清楚專案標題。
+- 正向勳章。
+- 里程碑。
+- 底部 DISCover NCCU 品牌識別。
+
+輸出尺寸建議：
+
+1080 × 1350px PNG。
+
+亦提供適合履歷或社群分享的橫式版本。
+
+### Passport Content
+
+- Student Name。
+- Course Name。
+- Course Code。
+- Semester。
+- Professor。
+- Team Name。
+- Project Title。
+- Project Role。
+- Growth Role。
+- Completed Milestones。
+- Demonstrated Skills。
+- Positive Peer Badges。
+- Portfolio Links。
+- Completion Date。
+
+Demo：
+
+115-1 資訊管理。
+
+Prof. Joyce Yi-Hui Lee。
+
+DataSphere AI。
+
+商業分析與資料架構師。
+
+Business Analyst & Data Architect.
+
+里程碑：
+
+期中個案分析。
+
+Midterm Case Analysis.
+
+期末系統原型實作。
+
+Final System Prototype.
+
+勳章：
+
+時間管理救星 ×3。
+
+邏輯架構 ×2。
+
+成果必須來自已儲存的專案紀錄或使用者自行填寫，並清楚區分來源。
+
+不得自動虛構學生做過的專案或獲得的勳章。
+
+### Export & Sharing
+
+按鈕：
+
+- Download High-resolution PNG／下載高清成果圖檔。
+- Copy Shareable Link／複製分享連結。
+- Share to LinkedIn／分享到 LinkedIn。
+
+分享連結預設不公開，須由本人主動開啟分享。
+
+可關閉或撤回公開分享。
+
+LinkedIn 採使用者主動分享，不可在未授權情況下自動發布。
+
+## G2.1：Enterprise Talent Pool
+
+中文：
+
+將你的專案成果轉化為下一個實習機會。
+
+英文：
+
+Turn Your Project Into Your Next Opportunity.
+
+當學生完成專案護照並符合推薦條件後，顯示企業人才庫授權區塊。
+
+Eligibility：
+
+- 完成專案護照。
+- 成果內容完整。
+- 符合平台公開的推薦條件。
+- 學生主動同意。
+
+不得將 DISC 類型或未經查證的私人負面互評作為自動人才篩選條件。
+
+### Opt-in Consent
+
+預設未勾選。
+
+中文：
+
+我同意將此專案成果及我選擇提供的個人資料，分享至合作企業實習人才庫。
+
+English：
+
+I agree to share this project portfolio and the personal information I choose to provide with participating employers for internship opportunities.
+
+授權說明：
+
+- 分享對象。
+- 分享目的。
+- 分享資料範圍。
+- 授權期限。
+- 撤回方式。
+- 履歷使用方式。
+
+### Resume Upload
+
+提供：
+
+Upload PDF Resume／上傳 PDF 履歷。
+
+選填。
+
+限制：
+
+- PDF 格式。
+- 建議上限 10MB。
+- 驗證檔案類型。
+- 安全儲存。
+- 存取授權。
+
+### Business Model
+
+學生免費使用平台。
+
+企業可透過人才庫找到具有實際課堂專案成果的學生。
+
+若學生經面試正式錄取，企業依約定條件向平台支付成功人才介紹費。
+
+此為 B2B 商業模式規劃。
+
+正式商用前須確認台灣個人資料、就業服務及人才介紹收費等相關法規。
+
+### Employer Portal
+
+Route：/enterprise
+
+需獨立企業認證及權限。
+
+功能：
+
+- 瀏覽主動授權的專案護照。
+- 搜尋專業技能。
+- 篩選專案領域。
+- 查看已授權履歷。
+- 儲存候選人。
+- 發送實習面談意向。
+
+不可瀏覽：
+
+- DISC 原始答案。
+- 私人互評。
+- 學號。
+- 私人聊天。
+- 匿名期中回饋。
+- 未授權個人資料。
+
+學生撤回授權後，立即停止企業端未來存取。
+
+按鈕：
+
+Finish & Return to Home／完成並返回首頁。
+
+---
+
+# PART 19｜SMART MATCHING ENGINE
+
+智慧媒合演算法。
+
+## 19.1 Matching Philosophy
+
+媒合目的為推薦具有合作相容性的學生及小組。
+
+不使用 DISC 單一因素決定媒合。
+
+不將某種人格視為比較優秀。
+
+媒合百分比是推薦指標，不是實際合作成功機率。
+
+## 19.2 Weighted Matching Formula
+
+總媒合分數：
+
+Match Score =
+
+Skill Compatibility × 0.30
+
++ Commitment Alignment × 0.25
+
++ Goal Alignment × 0.25
+
++ DISC Complementarity × 0.20
+
+最終分數 0–100。
+
+顯示時四捨五入為整數。
+
+權重：
+
+- 技能互補：30%。
+- 投入時間一致性：25%。
+- 課程目標一致性：25%。
+- DISC 行為風格互補：20%。
+
+以上為初始產品權重，非經實證驗證的最佳配對模型。
+
+後續可依實際團隊使用回饋重新評估。
+
+## 19.3 Skill Compatibility
+
+每個招募角色具有對應需求技能。
+
+Required Skills 可設定權重：
+
+- 必要技能：2。
+- 加分技能：1。
+
+Skill Score =
+
+符合的需求技能權重總和 / 全部需求技能權重 × 100。
+
+例如：
+
+小組需求：
+
+Python，權重 2。
+
+SQL，權重 2。
+
+UML，權重 1。
+
+學生具備 Python 與 UML。
+
+技能分數：
+
+3 / 5 × 100 = 60。
+
+若小組未設定需求技能：
+
+該分項視為 Missing Data。
+
+不直接給予 0 分或 100 分。
+
+將其權重按比例分配給其他有效項目。
+
+## 19.4 Commitment Alignment
+
+投入程度分為四個等級。
+
+Level 1：少於 3 小時。
+
+Level 2：3–5 小時。
+
+Level 3：6–8 小時。
+
+Level 4：超過 8 小時。
+
+| 差距 | 分數 |
+|---|---:|
+| 相同等級 | 100 |
+| 差一級 | 75 |
+| 差兩級 | 40 |
+| 差三級 | 10 |
+
+高投入不代表高能力或較值得推薦。
+
+只比較雙方期待是否一致。
+
+## 19.5 Goal Alignment
+
+課程目標：
+
+A：Aim for A+。
+
+B：Build Portfolio。
+
+C：Pass Smoothly。
+
+D：Networking。
+
+E：Competition / Startup。
+
+F：Other。
+
+初始相容矩陣：
+
+| Goal | A | B | C | D | E |
+|---|---:|---:|---:|---:|---:|
+| A | 100 | 85 | 25 | 55 | 80 |
+| B | 85 | 100 | 45 | 75 | 90 |
+| C | 25 | 45 | 100 | 70 | 25 |
+| D | 55 | 75 | 70 | 100 | 65 |
+| E | 80 | 90 | 25 | 65 | 100 |
+
+自訂目標可讓使用者額外選擇最接近的目標類型。
+
+若無法分類，該分項標示資料不足。
+
+不使用生成式 AI 未經確認推測個人目標。
+
+## 19.6 DISC Complementarity
+
+比較候選人的主要及次要行為風格與小組現有正式成員組成。
+
+主要類型尚未出現在團隊：
+
+100 分。
+
+主要類型已存在，但次要類型可增加多樣性：
+
+85 分。
+
+主要及次要類型均已存在：
+
+65 分。
+
+此項只代表簡化的團隊行為多樣性指標。
+
+不得宣稱四種人格一定要各一人，也不得將同人格小組視為不適合合作。
+
+若小組尚無可使用的 DISC 資料，該分項暫不計算。
+
+## 19.7 Example Calculation
+
+技能互補：100。
+
+投入時間：100。
+
+目標一致性：85。
+
+DISC 多樣性：100。
+
+Match Score：
+
+100 × 0.30
+
++ 100 × 0.25
+
++ 85 × 0.25
+
++ 100 × 0.20
+
+= 96.25。
+
+顯示：96% Match。
+
+## 19.8 Missing Data Handling
+
+若部分分項缺少資訊：
+
+Adjusted Match Score =
+
+所有有效分項加權總和 / 有效權重總和。
+
+例如技能分項缺失：
+
+使用 Commitment、Goal、DISC 三項的原始權重，並除以 0.70。
+
+若有效分項少於兩個：
+
+顯示 Insufficient Information／資料不足。
+
+不顯示不可靠的百分比。
+
+## 19.9 Eligibility Rules
+
+推薦前檢查：
+
+- 同一課程。
+- 已驗證課程資格。
+- 學生未加入其他正式小組。
+- 小組仍有缺額。
+- 小組開放招募。
+- 未超過組隊截止時間。
+- 雙方未封鎖彼此。
+
+組長尋找候選人時，需檢查學生已開啟 Open to Invitations。
+
+學生主動尋找小組時，不要求該學生必須開啟被邀請狀態。
+
+## 19.10 Explainable Recommendation
+
+每筆結果顯示二至三項實際媒合原因。
+
+例如：
+
+你的 Python 技能符合小組的後端開發需求。
+
+Your Python skills match the team's backend development needs.
+
+你們都預計每週投入 6–8 小時。
+
+You both plan to commit 6–8 hours per week.
+
+你們都希望累積實戰作品集。
+
+You share the goal of building a practical project portfolio.
+
+只顯示資料真正支持的理由。
+
+不得生成虛構的相容原因。
+
+## 19.11 Recommendation Updates
+
+以下情況重新計算：
+
+- 個人技能更新。
+- 課程目標更新。
+- 投入時間更新。
+- DISC 結果更新。
+- 小組需求更新。
+- 正式組員加入或退出。
+- 招募角色變更。
+
+所有排序需可重現。
+
+若分數相同，可依公開的穩定排序規則處理。
+
+不因使用者是新手、缺乏勳章或沒有作品集而自動扣分。
+
+---
+
+# PART 20｜BUSINESS RULES & STATE MANAGEMENT
+
+## 20.1 Course Membership
+
+同一學生在同一課堂只能加入一個正式小組。
+
+不同課堂可加入不同小組。
+
+## 20.2 Team Capacity
+
+組別人數上下限由課程設定。
+
+預設 4 人。
+
+正式成員數不能超過 Capacity。
+
+Pending Confirmation 不計入正式成員數。
+
+## 20.3 Team Status
+
+DRAFT：草稿。
+
+RECRUITING：招募中。
+
+FULL：額滿。
+
+CLOSED：停止招募。
+
+ACTIVE：專案進行中。
+
+COMPLETED：專案完成。
+
+DISBANDED：已解散。
+
+招募狀態與專案生命週期應分開保存，避免小組額滿後不能進行專案協作。
+
+## 20.4 Request State Machine
+
+PENDING 可以轉換為：
+
+- ACCEPTED。
+- DECLINED。
+- WITHDRAWN。
+- EXPIRED。
+- TEAM_FULL。
+- CLOSED。
+
+已結束的 Request 不可再次接受。
+
+重新發送邀請需建立新的 Request。
+
+## 20.5 Multiple Applications
+
+學生可向多個小組發出申請。
+
+正式加入任一小組後，其他同課堂互斥的 Pending Requests 自動關閉。
+
+## 20.6 Deadline
+
+邀請有效期限為 48 小時，或課堂組隊截止時間，以較早者為準。
+
+後端必須檢查伺服器時間。
+
+前端倒數器僅供顯示。
+
+## 20.7 Leaving a Team
+
+退出小組需二次確認。
+
+若組隊截止日前：
+
+可依課程政策退出並重新探索。
+
+若組隊截止後：
+
+需要管理者或授權的課堂處理流程。
+
+組長退出前必須轉移組長權限，或依規定解散小組。
+
+## 20.8 Privacy Reveal
+
+入隊前：
+
+顯示匿名代號、系級、DISC、已授權技能及作品集。
+
+入隊後：
+
+可向正式組員顯示真實姓名。
+
+Email、學號、手機等私人聯絡資訊仍不自動公開。
+
+## 20.9 Real-time Synchronization
+
+任何邀請或入隊變更，都必須同步更新：
+
+- 候選人列表。
+- 小組推薦。
+- 課堂統計。
+- Requests。
+- Notification Badge。
+- My Teams。
+- Team Roster。
+- Skills Radar Chart。
+- Recruitment Status。
+
+---
+
+# PART 21｜DATA MODELS
+
+建議使用 Firebase Authentication、Cloud Firestore、Cloud Functions、Cloud Storage 或等效架構。
+
+以下為核心資料模型。
+
+## User
+
+- userId。
+- email。
+- emailVerified。
+- fullName。
+- studentId。
+- department。
+- academicYear。
+- anonymousId。
+- preferredLanguage。
+- profileCompleted。
+- accountStatus。
+- createdAt。
+- updatedAt。
+
+帳號密碼由 Authentication Provider 管理，不得直接保存於 User 資料表。
+
+## PublicProfile
+
+- userId。
+- anonymousId。
+- department。
+- academicYear。
+- primaryDISC。
+- secondaryDISC。
+- hardSkillIds[]。
+- softSkillIds[]。
+- topSkillIds[]。
+- languageCertificates[]。
+- publicPortfolioLinks[]。
+- positiveBadges[]。
+- completedProjectCount。
+
+與私人 User 資料分離。
+
+## Assessment
+
+- assessmentId。
+- userId。
+- version。
+- answers[]。
+- rankings[]。
+- rawScores。
+- normalizedScores。
+- primaryType。
+- secondaryType。
+- completedAt。
+
+## Skill
+
+- skillId。
+- category。
+- translationKey。
+- skillGroup。
+- isCustom。
+
+## Course
+
+- courseId。
+- courseCode。
+- courseNameZh。
+- courseNameEn。
+- professorName。
+- semester。
+- credits。
+- minTeamSize。
+- maxTeamSize。
+- teamingDeadline。
+- peerReviewStartAt。
+- peerReviewEndAt。
+- status。
+
+## CourseEnrollment
+
+- enrollmentId。
+- courseId。
+- userId。
+- enrollmentVerified。
+- weeklyCommitment。
+- primaryGoal。
+- customGoal。
+- preferredMeetingTimes[]。
+- preferredMeetingType。
+- openToInvitations。
+- preferencesCompleted。
+- currentTeamId。
+
+## Team
+
+- teamId。
+- courseId。
+- teamName。
+- projectTopic。
+- description。
+- leaderId。
+- capacity。
+- weeklyCommitment。
+- primaryGoal。
+- requiredSkills[]。
+- openRoles[]。
+- meetingPreferences。
+- collaborationNorms。
+- recruitingStatus。
+- projectStatus。
+- createdAt。
+
+## TeamMembership
+
+- membershipId。
+- teamId。
+- courseId。
+- userId。
+- membershipStatus。
+- assignedRoles[]。
+- growthRole。
+- joinedAt。
+- leftAt。
+
+建立 courseId + userId 正式成員關係的唯一性約束。
+
+## Request
+
+- requestId。
+- requestType。
+- courseId。
+- teamId。
+- senderId。
+- recipientId。
+- candidateId。
+- proposedRoles[]。
+- contributedSkills[]。
+- message。
+- matchScoreSnapshot。
+- status。
+- createdAt。
+- expiresAt。
+- respondedAt。
+
+## Notification
+
+- notificationId。
+- userId。
+- courseId。
+- notificationType。
+- translationKey。
+- translationParams。
+- relatedEntityId。
+- isRead。
+- createdAt。
+
+系統通知使用 Translation Key 及參數，切換語言後可重新顯示目前語言。
+
+## Conversation
+
+- conversationId。
+- conversationType。
+- teamId。
+- participantIds[]。
+- createdAt。
+
+## Message
+
+- messageId。
+- conversationId。
+- senderId。
+- messageType。
+- textContent。
+- attachmentReference。
+- systemTranslationKey。
+- systemTranslationParams。
+- createdAt。
+
+## MeetingPoll
+
+- pollId。
+- teamId。
+- creatorId。
+- meetingTitle。
+- dateRange。
+- timeSlots[]。
+- duration。
+- deadline。
+- selectedMeetingTime。
+- status。
+
+## MeetingAvailability
+
+- pollId。
+- userId。
+- availableSlotIds[]。
+- updatedAt。
+
+## PulseCheckCampaign
+
+- campaignId。
+- teamId。
+- startAt。
+- endAt。
+- aggregationThreshold。
+- status。
+
+## PulseCheckResponse
+
+- responseId。
+- campaignId。
+- progressResponse。
+- communicationResponse。
+- optionalSuggestion。
+- submittedAt。
+
+防止重複作答的身分紀錄與回饋內容分開儲存及授權。
+
+## PeerReview
+
+- reviewId。
+- teamId。
+- reviewerId。
+- revieweeId。
+- positiveBadgeIds[]。
+- submittedAt。
+
+## PrivatePeerFeedback
+
+- feedbackId。
+- reviewReference。
+- willingnessToCollaborate。
+- ghostingReport。
+- deliveryReport。
+- privateComment。
+- moderationStatus。
+
+## Project
+
+- projectId。
+- teamId。
+- courseId。
+- projectTitle。
+- description。
+- milestoneIds[]。
+- portfolioLinks[]。
+- completionDate。
+- status。
+
+## Milestone
+
+- milestoneId。
+- projectId。
+- title。
+- description。
+- status。
+- completedAt。
+- evidenceReference。
+- recordSource。
+
+## ProjectPassport
+
+- passportId。
+- userId。
+- projectId。
+- teamId。
+- courseId。
+- roleSnapshot。
+- growthRoleSnapshot。
+- skillSnapshot[]。
+- badgeSnapshot[]。
+- milestoneSnapshot[]。
+- portfolioLinks[]。
+- sharingVisibility。
+- shareToken。
+- createdAt。
+
+## RewardTransaction
+
+- transactionId。
+- userId。
+- rewardType。
+- points。
+- referenceId。
+- createdAt。
+
+## Coupon
+
+- couponId。
+- merchantId。
+- campaignId。
+- title。
+- discount。
+- expirationAt。
+- redemptionCode。
+- status。
+
+## EnterpriseConsent
+
+- consentId。
+- userId。
+- passportId。
+- permittedDataFields[]。
+- consentStatus。
+- consentedAt。
+- expiresAt。
+- revokedAt。
+- resumeFileReference。
+
+## EnterpriseAccount
+
+- enterpriseId。
+- organizationName。
+- verifiedStatus。
+- authorizedRecruiterIds[]。
+- agreementStatus。
+
+---
+
+# PART 22｜TECHNICAL ARCHITECTURE
+
+## 22.1 Frontend
+
+建議技術：
+
+- React。
+- TypeScript。
+- Vite 或等效建置架構。
+- Tailwind CSS。
+- React Router。
+- React i18next。
+- Lucide Icons。
+- Recharts。
+- CSS Transitions。
+
+依 AI Studio 支援環境選擇實際套件版本。
+
+## 22.2 Backend
+
+建議：
+
+- Firebase Authentication。
+- Cloud Firestore。
+- Cloud Functions。
+- Cloud Storage。
+- Real-time Listeners。
+- Server-side Transactions。
+
+若尚未串接後端，先建立 Demo Repository。
+
+## 22.3 Data Provider Architecture
+
+建立資料存取抽象層。
+
+AuthRepository。
+
+ProfileRepository。
+
+CourseRepository。
+
+TeamRepository。
+
+RequestRepository。
+
+ChatRepository。
+
+ReviewRepository。
+
+PassportRepository。
+
+Demo Data Provider 使用本機資料。
+
+Production Data Provider 使用正式後端。
+
+UI Components 不應直接綁定特定 Demo JSON。
+
+## 22.4 Demo Persistence
+
+Demo 模式使用 LocalStorage 或 IndexedDB。
+
+保存：
+
+- 語言設定。
+- 模擬帳號狀態。
+- DISC 作答進度。
+- 技能。
+- 模擬課堂資料。
+- 小組。
+- 邀請。
+- 申請。
+- 聊天。
+- 排程。
+- 互評。
+- 成果護照。
+
+重新整理頁面後不遺失。
+
+提供 Reset Demo。
+
+不得在 LocalStorage 儲存正式帳號密碼、敏感學號或真實私人互評資料。
+
+## 22.5 Gemini AI Integration
+
+AI 可選擇用於：
+
+- 生成自然語言媒合說明。
+- 整理技能缺口摘要。
+- 生成專案護照文字草稿。
+- 根據使用者主動提供的專案資訊整理成果。
+- 提供團隊溝通建議。
+
+以下功能必須由確定性程式邏輯處理，不交由生成式 AI 決定：
+
+- DISC 計分。
+- 媒合分數。
+- 人數限制。
+- 權限檢查。
+- 邀請狀態。
+- 入隊確認。
+- 點數計算。
+- 企業授權。
+
+不得將學生私人聊天或敏感互評資料在未授權情況下送入 AI 模型。
+
+## 22.6 Core Services
+
+AssessmentService。
+
+MatchingService。
+
+TeamService。
+
+RequestService。
+
+NotificationService。
+
+ChatService。
+
+SchedulerService。
+
+PulseCheckService。
+
+PeerReviewService。
+
+PassportService。
+
+RewardService。
+
+ConsentService。
+
+每個服務應具有明確資料輸入、輸出及錯誤處理。
+
+---
+
+# PART 23｜REUSABLE COMPONENT LIBRARY
+
+建立共用元件：
+
+AppShell。
+
+PageHeader。
+
+BottomNavigation。
+
+LanguageSwitcher。
+
+BrandLogo。
+
+MascotAvatar。
+
+PrimaryButton。
+
+SecondaryButton。
+
+TextButton。
+
+FormInput。
+
+SearchInput。
+
+SelectField。
+
+RadioCard。
+
+CheckboxCard。
+
+ProgressBar。
+
+SkillChip。
+
+DISCBadge。
+
+StatusBadge。
+
+MatchScore。
+
+MatchExplanation。
+
+CourseCard。
+
+CandidateCard。
+
+TeamCard。
+
+RequestCard。
+
+NotificationBadge。
+
+MemberAvatarGroup。
+
+TeamRosterCard。
+
+SkillRadarChart。
+
+InvitationModal。
+
+ApplicationModal。
+
+AcceptMatchModal。
+
+RoleGrowthModal。
+
+ActionSheet。
+
+ChatBubble。
+
+ChatComposer。
+
+MeetingHeatmap。
+
+PulseCheckForm。
+
+PeerReviewCard。
+
+BadgeCollection。
+
+PassportCard。
+
+CouponCard。
+
+LoadingSkeleton。
+
+EmptyState。
+
+ErrorState。
+
+SuccessState。
+
+Toast。
+
+ConfirmDialog。
+
+所有元件共用 Design Tokens 及翻譯資源。
+
+不得在不同頁面重複建立視覺不一致的相同元件。
+
+---
+
+# PART 24｜PRIVACY, SECURITY & TRUST
+
+## 24.1 Privacy by Design
+
+校園認證資料與公開媒合資料分離。
+
+禁止公開學號、密碼、私人 Email 及未授權資料。
+
+匿名代號不得直接由學號推算。
+
+入隊前不得公開真實姓名。
+
+提醒外部作品集連結可能揭露真實身分。
+
+## 24.2 Access Control
+
+學生：
+
+僅能查看符合課程權限的公開媒合資料。
+
+組長：
+
+僅能管理自己有權限的小組。
+
+組員：
+
+僅能存取自己正式加入的小組聊天室與協作工具。
+
+管理者：
+
+依最小權限原則操作。
+
+企業：
+
+僅能查看具有有效學生授權的資料。
+
+所有敏感權限需後端驗證。
+
+不可只依靠前端隱藏按鈕。
+
+## 24.3 Security
+
+- HTTPS。
+- 適當的靜態資料加密。
+- 安全身分驗證。
+- API Rate Limiting。
+- 輸入資料驗證。
+- 安全 URL 驗證。
+- 檔案上傳檢查。
+- 避免 XSS。
+- 避免未授權資料存取。
+- 防止重複請求。
+- 防止超額入隊。
+- 禁止在前端暴露管理員憑證及私密 API Key。
+
+## 24.4 User Controls
+
+提供：
+
+- 封鎖使用者。
+- 檢舉不當行為。
+- 關閉開放邀請。
+- 修改作品集公開範圍。
+- 取消企業授權。
+- 關閉專案護照分享。
+- 匯出個人資料。
+- 刪除帳號。
+- 提出申訴。
+
+## 24.5 Data Retention
+
+正式上線前須定義：
+
+- 校園認證資料保存期限。
+- 私人聊天保存期限。
+- 回饋資料保存期限。
+- 企業授權期限。
+- 帳號刪除及資料清理流程。
+
+不得將資料無期限保存視為預設需求。
+
+---
+
+# PART 25｜DEMO SEED DATA
+
+## 25.1 Current User
+
+Name：Mary Lu。
+
+Anonymous ID：Candidate #A82。
+
+Department：MIS。
+
+Academic Year：Junior。
+
+Primary DISC：Owl。
+
+Secondary DISC：Koala。
+
+Top Skills：
+
+- Statistical Analysis。
+- Excel Financial Modeling。
+- System UML。
+- Logical Problem Solving。
+
+Weekly Commitment：
+
+6–8 Hours。
+
+Primary Goal：
+
+Aim for A+。
+
+提供 Demo 已建檔模式，但新用戶流程仍須完成實際問卷。
+
+## 25.2 Candidate
+
+Candidate #B14。
+
+MIS Senior。
+
+Tiger。
+
+Python / FastAPI。
+
+SQL。
+
+Completed Projects：2。
+
+Time Management Hero：4。
+
+## 25.3 Example Teams
+
+Team A：
+
+DataSphere AI。
+
+Capacity：4。
+
+Confirmed Members：3。
+
+Goal：Aim for A+。
+
+Needs：Data Analysis、Excel Modeling。
+
+Team B：
+
+FinTech Horizon。
+
+Capacity：4。
+
+Confirmed Members：3。
+
+Goal：Build Portfolio。
+
+Needs：Backend Development、SQL。
+
+Team C：
+
+Campus Insight Lab。
+
+Capacity：4。
+
+Confirmed Members：2。
+
+Goal：Cross-Disciplinary Networking。
+
+Needs：User Research、Visual Design。
+
+Team D：
+
+EcoCampus Solutions。
+
+Capacity：4。
+
+Confirmed Members：1。
+
+Goal：Aim for A+。
+
+Needs：Business Analysis、Presentation Design。
+
+Team E：
+
+Startup Blueprint。
+
+Capacity：4。
+
+Confirmed Members：1。
+
+Goal：Case Competition Preparation。
+
+Needs：Financial Modeling、Project Management。
+
+## 25.4 Consistent Course Statistics
+
+建立完整 60 位不同學生的 Seed Records。
+
+已滿 8 組，每組 4 人，共 32 人。
+
+招募中 5 組，共 10 人：
+
+3 + 3 + 2 + 1 + 1。
+
+尚未加入小組且開放邀請 18 人。
+
+合計：
+
+32 + 10 + 18 = 60 人。
+
+候選人依 DISC 分布：
+
+Owl：4。
+
+Tiger：3。
+
+Peacock：5。
+
+Koala：6。
+
+合計 18 人。
+
+所有課堂統計由實際 Seed Records 計算。
+
+可使用 95%、96%、91% 作為展示情境目標，但畫面須由實際媒合公式計算，或明確標示為靜態示例。
+
+## 25.5 Demo View Switcher
+
+提供 Demo Developer Panel。
+
+功能：
+
+- Student View。
+- Team Leader View。
+- New User View。
+- Completed Team View。
+- Midterm Stage。
+- Final Review Stage。
+- Reset Demo。
+
+可用於現場展示雙向邀請。
+
+切換不同 Demo 使用者後，須共用同一個 Demo Database，才能展示同一則請求在雙方畫面同步更新。
+
+正式模式不得允許任意切換其他使用者身分。
+
+---
+
+# PART 26｜ERROR, EMPTY & SUCCESS STATES
+
+### No Candidates
+
+中文：
+
+目前沒有符合條件的同學，試著調整篩選條件。
+
+English：
+
+No teammates match your current filters. Try adjusting your search.
+
+### No Recruiting Teams
+
+中文：
+
+目前沒有符合條件的小組，你也可以建立自己的團隊。
+
+English：
+
+No teams match your current preferences. You can also create your own team.
+
+### Team Full
+
+中文：
+
+這個小組剛剛額滿了，看看其他推薦小組。
+
+English：
+
+This team has just filled up. Explore other recommended teams.
+
+### Request Expired
+
+中文：
+
+這則請求已超過有效期限。
+
+English：
+
+This request has expired.
+
+### Already Joined
+
+中文：
+
+你已加入此課程的小組，請先管理目前的小組。
+
+English：
+
+You have already joined a team for this course. Manage your current team first.
+
+### No Notifications
+
+中文：
+
+目前沒有新的組隊請求。
+
+English：
+
+You have no new teaming requests.
+
+### Network Error
+
+中文：
+
+連線暫時中斷，請重試。
+
+English：
+
+Your connection was interrupted. Please try again.
+
+### Incomplete Assessment
+
+中文：
+
+請完成本題後繼續。
+
+English：
+
+Please complete this question before continuing.
+
+### File Upload Error
+
+中文：
+
+請確認檔案格式及大小符合限制。
+
+English：
+
+Please check the file format and size requirements.
+
+### Saved Successfully
+
+中文：
+
+已成功儲存。
+
+English：
+
+Saved successfully.
+
+所有錯誤狀態須提供合理下一步。
+
+不得因網路錯誤而清空已填寫資料。
+
+---
+
+# PART 27｜DEVELOPMENT PHASES
+
+## Phase 1：Foundation & Core Matching
+
+優先完成：
+
+- Design System。
+- Logo 與 DISC 插畫資產。
+- 完整雙語架構。
+- 校園登入註冊。
+- Demo Email Verification。
+- 24 題 DISC 問卷。
+- 四種類型動態計分結果。
+- 技能盤點。
+- 作品集。
+- 課程搜尋。
+- 課程投入度與目標設定。
+- 五大底部導航。
+- 建立新組別。
+- 登記已有組別。
+- 候選人推薦。
+- 小組推薦。
+- 雙向邀請。
+- 入隊申請。
+- 通知中心。
+- 接受及婉拒。
+- 替代推薦。
+- 組隊成功。
+- 小組成員頁。
+- 技能覆蓋雷達圖。
+
+Phase 1 必須先完整走通所有核心組隊流程。
+
+## Phase 2：Collaboration
+
+- 1:1 私密對話。
+- 小組聊天室。
+- 附件與連結。
+- 角色成長選擇。
+- Microsoft Teams 捷徑。
+- Google Drive 捷徑。
+- When2meet-style 排程。
+- 校園咖啡優惠券 Demo。
+- 期中匿名狀態回報。
+
+## Phase 3：Project Passport & Retention
+
+- 期末互評。
+- 正向榮譽勳章。
+- 私人平台回饋。
+- 點數獎勵。
+- 專案里程碑紀錄。
+- 數位專案護照。
+- 高清 PNG 匯出。
+- 可撤回分享連結。
+- LinkedIn 分享。
+- PDF 履歷上傳。
+- 企業人才庫授權。
+
+## Phase 4：Production & Monetization
+
+- 正式校園資格驗證。
+- 校方課程資料整合。
+- 正式後端與安全規則。
+- 即時跨裝置同步。
+- 真實店家合作。
+- 優惠券核銷。
+- 企業認證。
+- B2B 人才推薦後台。
+- 隱私與法規檢查。
+- 完整正式部署。
+
+開發階段只代表實作順序，不代表可以省略後續模組。
+
+---
+
+# PART 28｜ACCEPTANCE CRITERIA
+
+## Authentication
+
+- 可以完成註冊及登入。
+- 校園 Email 網域驗證正確。
+- Demo 與正式驗證明確區隔。
+- 新舊使用者導向正確。
+- 未完成建檔可恢復進度。
+
+## Language
+
+- 登入首頁可選擇繁體中文或英文。
+- 中文模式不並列英文翻譯。
+- 英文模式不並列中文翻譯。
+- A～G 全部介面可切換。
+- 切換語言後資料不遺失。
+- 語言設定重新登入後仍存在。
+- 中英文版面不溢出或重疊。
+
+## DISC
+
+- 24 題完整存在。
+- 前 20 題可四選一。
+- 後 4 題可排序。
+- 中英文題目及選項語意一致。
+- 返回上一題保留答案。
+- 問卷中途離開可恢復。
+- 不同答案產生不同結果。
+- 四種人格皆有完整結果頁。
+- 同分與混合型正確處理。
+- 四類相對分數總和為 100%。
+- 語言不影響計分。
+
+## Profile
+
+- 可複選硬實力及軟實力。
+- 可設定 Top 4 Skills。
+- 可新增自訂技能。
+- 可新增及刪除作品集。
+- 可新增語言檢定。
+- 匿名代號不會重新整理後改變。
+
+## Course
+
+- 可搜尋課程。
+- 可切換學期。
+- 每堂課有獨立投入時間與目標設定。
+- 課堂倒數及統計由資料計算。
+- 所有主要功能可透過底部導覽快速抵達。
+
+## Team Matching
+
+- 可建立全新小組。
+- 可登記現有小組。
+- 可新增招募需求。
+- 可瀏覽及篩選候選人。
+- 可瀏覽及篩選小組。
+- 媒合百分比依資料計算。
+- 推薦原因與真實資料一致。
+- 已額滿小組不能再被申請。
+- 關閉邀請的學生不出現在組長邀請列表。
+
+## Requests
+
+- 組長可發送邀請。
+- 學生可提出入隊申請。
+- 雙方可接受及婉拒。
+- 可撤回待處理請求。
+- 過期請求不能接受。
+- 未讀通知正確更新。
+- 同一學生不可加入同一課程的兩個小組。
+- 不可發生超額入隊。
+- 最後名額同時被接受時只有一人成功。
+- 婉拒後仍提供替代推薦。
+
+## Collaboration
+
+- 可瀏覽正式組員名單。
+- 技能覆蓋矩陣動態更新。
+- 只有正式組員可存取小組聊天。
+- 聊天訊息可保存。
+- 可選擇成長角色。
+- 排程投票會更新熱力圖。
+- 可確認最佳開會時段。
+- 可完成期中匿名回饋。
+- 小型團隊回饋不洩露個別答案。
+- Demo 優惠券清楚標示為不可真實兌換。
+
+## Peer Review & Passport
+
+- 可針對其他正式組員完成互評。
+- 不可重複發放同一評價者的同一勳章。
+- 正向勳章同步至個人檔案。
+- 負面互評不公開。
+- 互評獎勵不可重複領取。
+- 可生成數位專案護照。
+- 可下載高清 PNG。
+- 可建立及撤回公開分享。
+- 企業授權預設不勾選。
+- 企業無法取得未授權資料。
+
+## UI & UX
+
+- 所有頁面符合指定設計系統。
+- 保留 Figma 原本暖色極簡風格。
+- 不存在未接線主要按鈕。
+- 不存在無法返回的頁面。
+- 底部導覽不遮擋內容。
+- 聊天輸入框不被手機鍵盤遮擋。
+- 手機版沒有非預期水平溢出。
+- 支援 Loading、Error、Empty、Success。
+- 支援鍵盤操作及基本螢幕閱讀器標籤。
+
+## Data Integrity
+
+- Demo 重新整理後資料不遺失。
+- Demo 使用者雙向操作資料一致。
+- 正式後端具備權限檢查。
+- 正式入隊使用原子交易。
+- 組隊狀態同步更新所有相關頁面。
+- Demo Reset 可恢復完整初始狀態。
+
+---
+
+# PART 29｜FINAL BUILD INSTRUCTION FOR GOOGLE AI STUDIO
+
+請直接開始建立 DISCover NCCU。
+
+第一步：
+
+建立完整 Design System、品牌 Logo、DISC 動物資產、AppShell、Router、共用 Components、Data Provider 及 i18n。
+
+第二步：
+
+建立可從登入一路走到組隊成功的完整 Phase 1。
+
+必須同時包含兩條主線：
+
+組長端：
+
+登入 → 個人建檔 → 課程 → 課程偏好 → 建立組別 → 尋找候選人 → 發送邀請 → 對方接受 → 組隊成功。
+
+學生端：
+
+登入 → 個人建檔 → 課程 → 課程偏好 → 探索推薦小組 → 申請加入 → 組長接受 → 組隊成功。
+
+第三步：
+
+確認完整 24 題 DISC 問卷及中英文兩套介面均正確運作。
+
+第四步：
+
+實作通知中心、雙向狀態同步、全站底部導航、我的小組及個人檔案。
+
+第五步：
+
+擴充聊天室、排程、角色成長、期中回饋、校園福利。
+
+第六步：
+
+完成期末互評、數位專案護照及 B2B 人才庫授權。
+
+所有外部服務尚未取得授權時，使用清楚標示的 Demo Adapter。
+
+不得將 Demo 假裝為正式 API 串接。
+
+不要只完成首頁。
+
+不要只完成 DISC 測驗。
+
+不要只建立單一使用者展示畫面。
+
+不要使用不可操作的假按鈕。
+
+不要因 Figma 原型沒有相關畫面而省略功能。
+
+所有核心功能必須具備可以操作的真實狀態。
+
+完成後提供：
+
+1. 可操作的 App Preview。
+2. 完整頁面路由清單。
+3. 已完成的功能清單。
+4. 中文與英文介面測試結果。
+5. DISC 計分測試結果。
+6. 雙向邀請及入隊測試結果。
+7. Demo 測試入口。
+8. Demo 與 Production 的差異。
+9. 尚未取得授權的外部 API。
+10. 尚未完成或尚未通過驗收的項目。
+
+最終產品必須呈現：
+
+Warm Campus Visual Identity
+
++ Complete Bilingual Interface
+
++ DISC Behavioral Discovery
+
++ Explainable Team Matching
+
++ Real Team Collaboration
+
++ Digital Project Passport
+
++ Optional Enterprise Opportunities
+
+建立一個真正可以協助大學生找到合適隊友、改善合作體驗，並將課堂專案轉化為長期個人能力資產的完整校園平台。
+
+END OF MASTER SPEC V2.0

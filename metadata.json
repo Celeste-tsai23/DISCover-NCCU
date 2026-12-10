@@ -1,0 +1,6 @@
+{
+  "name": "DISCover NCCU",
+  "description": "Campus team matching and collaboration platform for National Chengchi University students featuring DISC behavioral discovery, explainable matching, team workspace, and digital project passports.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

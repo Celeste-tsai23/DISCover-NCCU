@@ -1,0 +1,148 @@
+@import "tailwindcss";
+
+:root {
+  --color-primary: #F08B8B;
+  --color-primary-hover: #E37878;
+  --color-primary-light: #FAE8E8;
+  --color-primary-dark: #C05252;
+  --color-app-bg: #FAF7F2;
+  --color-card-bg: #FFFFFF;
+  --color-border: #E8E2D8;
+  --color-sand: #F6EEE0;
+  --color-text-main: #1E1917;
+  --color-text-secondary: #6E665E;
+  --color-text-muted: #736B63;
+
+  --color-tiger: #D95933;
+  --color-tiger-light: #FCF0E5;
+  --color-peacock: #2E73BF;
+  --color-peacock-light: #EBF5FA;
+  --color-koala: #33994D;
+  --color-koala-light: #EAF7EE;
+  --color-owl: #8A38F5;
+  --color-owl-light: #F5EDFC;
+
+  --color-success: #33994D;
+  --color-warning: #B7791F;
+  --color-error: #B93838;
+
+  --shadow-card: 0 4px 16px rgba(30, 25, 23, 0.04);
+  --shadow-modal: 0 12px 40px rgba(30, 25, 23, 0.12);
+  --shadow-primary-btn: 0 4px 12px rgba(240, 139, 139, 0.22);
+}
+
+@layer base {
+  html {
+    font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang TC", "Microsoft JhengHei", "Noto Sans TC", sans-serif;
+    background-color: var(--color-app-bg);
+    color: var(--color-text-main);
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100dvh;
+    background-color: var(--color-app-bg);
+    color: var(--color-text-main);
+    overflow-x: hidden;
+  }
+
+  h1, h2, h3 {
+    text-wrap: balance;
+  }
+}
+
+.font-display {
+  font-family: "Alfa Slab One", Georgia, serif;
+}
+
+.font-brand {
+  font-family: "Jacques Francois Shadow", Georgia, serif;
+}
+
+.font-tagline {
+  font-family: "Inria Serif", Georgia, "Noto Sans TC", serif;
+}
+
+.shadow-card {
+  box-shadow: var(--shadow-card);
+}
+
+.shadow-modal {
+  box-shadow: var(--shadow-modal);
+}
+
+.shadow-primary-btn {
+  box-shadow: var(--shadow-primary-btn);
+}
+
+.pb-safe {
+  padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes modalIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes sheetUp {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.animate-modal-in {
+  animation: modalIn 200ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-sheet-up {
+  animation: sheetUp 220ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-fade-in {
+  animation: fadeIn 180ms ease-out forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-modal-in,
+  .animate-sheet-up,
+  .animate-fade-in {
+    animation: none !important;
+  }
+  *, *::before, *::after {
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Custom subtle scrollbars */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
