@@ -147,8 +147,8 @@ export const PeerReviewPage: React.FC = () => {
       const dpBonus = res.data.pointsAwarded;
       pushToast(
         lang === 'zh-TW'
-          ? `已完成期末互評！${dpBonus > 0 ? `獲得 +${dpBonus} DP，` : ''}並已生成你的數位專案護照。`
-          : `Peer review complete! ${dpBonus > 0 ? `Earned +${dpBonus} DP and ` : ''}generated your Digital Project Passport.`,
+          ? `已完成期末互評！${dpBonus > 0 ? `獲得 +${dpBonus} DP，` : ''}並已生成你的數位專案徽章。`
+          : `Peer review complete! ${dpBonus > 0 ? `Earned +${dpBonus} DP and ` : ''}generated your Digital Project Badge.`,
         'success'
       );
       navigate(`/passport/${res.data.passportId}`);
@@ -415,7 +415,7 @@ function exportPassportPng(params: {
   ctx.fillStyle = '#C05252';
   ctx.font = 'bold 26px Inter, "Noto Sans TC", sans-serif';
   ctx.fillText(
-    params.lang === 'zh-TW' ? 'DISCover NCCU · 數位專案護照' : 'DISCover NCCU · DIGITAL PROJECT PASSPORT',
+    params.lang === 'zh-TW' ? 'DISCover NCCU · 數位專案徽章' : 'DISCover NCCU · DIGITAL PROJECT BADGE',
     145,
     170
   );
@@ -538,7 +538,7 @@ function exportPassportPng(params: {
   );
 
   const link = document.createElement('a');
-  link.download = `DISCover_NCCU_Passport_${params.passport.passportId}.png`;
+  link.download = `DISCover_NCCU_Badge_${params.passport.passportId}.png`;
   link.href = canvas.toDataURL('image/png');
   link.click();
 }
@@ -598,7 +598,7 @@ export const ProjectPassportPage: React.FC = () => {
       badgeLabels: passport.badgeSnapshot.map((b) => `${getBadgeLabel(b.badgeId, lang)} ×${b.count}`),
       lang,
     });
-    pushToast(lang === 'zh-TW' ? '已下載 1080×1350 高解析度專案護照 PNG！' : 'High-resolution 1080×1350 PNG downloaded!', 'success');
+    pushToast(lang === 'zh-TW' ? '已下載 1080×1350 高解析度數位專案徽章 PNG！' : 'High-resolution 1080×1350 PNG downloaded!', 'success');
   };
 
   const handleCopyShareLink = async () => {

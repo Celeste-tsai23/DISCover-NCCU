@@ -355,8 +355,8 @@ export const ProfileHubPage: React.FC = () => {
           {myPassports.length === 0 ? (
             <p className="text-[13px] text-[#6E665E]">
               {lang === 'zh-TW'
-                ? '完成期末互評後，你的數位專案護照將自動出現在這裡。'
-                : 'Your Digital Project Passports will appear here after completing peer review.'}
+                ? '完成期末互評後，你的數位專案徽章將自動出現在這裡。'
+                : 'Your Digital Project Badges will appear here after completing peer review.'}
             </p>
           ) : (
             <div className="space-y-2.5">
