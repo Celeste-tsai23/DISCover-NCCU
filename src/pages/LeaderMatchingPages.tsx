@@ -7,10 +7,12 @@ import {
   Clock,
   ExternalLink,
   Link as LinkIcon,
+  Lock,
   Plus,
   Sparkles,
   Target,
   Trash2,
+  UserPlus,
   Users,
 } from 'lucide-react';
 import {
@@ -34,7 +36,7 @@ import {
 } from '../data/skills';
 import { DISC_ARCHETYPES } from '../data/discQuestions';
 import { calculateMatchScore } from '../services/matchingEngine';
-import { useApp } from '../context/AppContext';
+import { getUserMemberCode, useApp } from '../context/AppContext';
 import { useI18n } from '../i18n/I18nContext';
 import { MascotAvatar } from '../components/MascotIllustration';
 import {
@@ -53,10 +55,23 @@ import { InvitationModal } from '../components/ui/MatchModals';
 export const CreateTeamPage: React.FC = () => {
   const { courseId = 'course_mis302' } = useParams();
   const navigate = useNavigate();
-  const { createOrRegisterTeam, getUserTeamInCourse, pushToast } = useApp();
+  const {
+    db,
+    currentUser,
+    createOrRegisterTeam,
+    getUserTeamInCourse,
+    getConfirmedMembers,
+    findUserByMemberId,
+    pushToast,
+  } = useApp();
   const { lang, t } = useI18n();
 
   const existingTeam = getUserTeamInCourse(courseId);
+  const existingTeamMembersCount = existingTeam ? getConfirmedMembers(existingTeam.teamId).length : 0;
+  const isExistingLeader = Boolean(existingTeam && currentUser && existingTeam.leaderId === currentUser.userId);
+  const isExistingFull = Boolean(
+    existingTeam && (existingTeamMembersCount >= existingTeam.capacity || existingTeam.recruitingStatus === 'FULL')
+  );
 
   const [mode, setMode] = useState<'new' | 'existing'>('new');
   const [teamName, setTeamName] = useState('');
@@ -72,10 +87,9 @@ export const CreateTeamPage: React.FC = () => {
   const [openRoles, setOpenRoles] = useState<string[]>(['data_analyst', 'backend_arch']);
   const [meetingPref, setMeetingPref] = useState('');
   const [norms, setNorms] = useState('');
-  const [pendingMembers, setPendingMembers] = useState<PendingRegisteredMember[]>([
-    { id: 'pm_1', label: 'Member #2', discType: 'I', role: 'visual_pitch', status: 'PENDING_CONFIRMATION' },
-    { id: 'pm_2', label: 'Member #3', discType: 'S', role: 'user_research', status: 'PENDING_CONFIRMATION' },
-  ]);
+  const [memberIdInput, setMemberIdInput] = useState('');
+  const [memberIdError, setMemberIdError] = useState('');
+  const [knownMemberIds, setKnownMemberIds] = useState<string[]>([]);
 
   const toggleReqSkill = (skillId: string) => {
     setRequiredSkills((prev) => {
@@ -86,18 +100,45 @@ export const CreateTeamPage: React.FC = () => {
     });
   };
 
-  const addPendingMember = () => {
-    if (pendingMembers.length >= capacity - 1) return;
-    setPendingMembers((prev) => [
-      ...prev,
-      {
-        id: `pm_${Date.now()}`,
-        label: `Member #${prev.length + 2}`,
-        discType: 'C',
-        role: 'data_analyst',
-        status: 'PENDING_CONFIRMATION',
-      },
-    ]);
+  const handleAddKnownMember = () => {
+    const query = memberIdInput.trim();
+    setMemberIdError('');
+    if (!query) return;
+
+    if (knownMemberIds.length >= capacity - 1) {
+      setMemberIdError(t('team.memberIdCapacityError', { max: capacity - 1 }));
+      return;
+    }
+
+    const foundUser = findUserByMemberId(query);
+    if (!foundUser) {
+      setMemberIdError(t('team.memberIdNotFound'));
+      return;
+    }
+    if (foundUser.userId === currentUser?.userId) {
+      setMemberIdError(t('team.memberIdSelfError'));
+      return;
+    }
+    if (knownMemberIds.includes(foundUser.userId)) {
+      setMemberIdError(t('team.memberIdDuplicateError'));
+      return;
+    }
+    const alreadyTeamed = db.memberships.some(
+      (m) => m.courseId === courseId && m.userId === foundUser.userId && m.membershipStatus === 'CONFIRMED'
+    );
+    if (alreadyTeamed) {
+      setMemberIdError(t('team.memberIdAlreadyTeamedError'));
+      return;
+    }
+
+    setKnownMemberIds((prev) => [...prev, foundUser.userId]);
+    setMemberIdInput('');
+  };
+
+  const handleCapacityChange = (nextCap: number) => {
+    setCapacity(nextCap);
+    setKnownMemberIds((prev) => prev.slice(0, Math.max(0, nextCap - 1)));
+    setMemberIdError('');
   };
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -106,6 +147,23 @@ export const CreateTeamPage: React.FC = () => {
       pushToast(t('assessment.incompleteError'), 'error');
       return;
     }
+
+    const resolvedPending: PendingRegisteredMember[] =
+      mode === 'existing'
+        ? knownMemberIds.map((uid, idx) => {
+            const u = db.users[uid];
+            const p = db.profiles[uid];
+            return {
+              id: `pm_${Date.now()}_${idx}`,
+              label: u ? getUserMemberCode(u) : uid,
+              candidateId: uid,
+              discType: p?.primaryDISC || 'C',
+              role: openRoles[0] || 'data_analyst',
+              status: 'PENDING_CONFIRMATION',
+            };
+          })
+        : [];
+
     const res = createOrRegisterTeam({
       courseId,
       mode,
@@ -119,14 +177,19 @@ export const CreateTeamPage: React.FC = () => {
       openRoles,
       meetingPreferences: meetingPref || (lang === 'zh-TW' ? '每週固定討論' : 'Weekly team sync'),
       collaborationNorms: norms || (lang === 'zh-TW' ? '準時交付與透明溝通' : 'Punctual milestones & open communication'),
-      pendingRegisteredMembers: mode === 'existing' ? pendingMembers : [],
+      pendingRegisteredMembers: resolvedPending,
+      knownMemberUserIds: mode === 'existing' ? knownMemberIds : [],
     });
 
     if (!res.ok) {
       pushToast(t(res.errorKey || 'team.alreadyInTeamError'), 'error');
       return;
     }
-    pushToast(t('common.saved'), 'success');
+    if (mode === 'existing' && knownMemberIds.length > 0) {
+      pushToast(t('team.reservedInviteSentToast', { count: knownMemberIds.length }), 'success');
+    } else {
+      pushToast(t('common.saved'), 'success');
+    }
     navigate(`/courses/${courseId}/candidates`);
   };
 
@@ -139,13 +202,15 @@ export const CreateTeamPage: React.FC = () => {
           title={t('team.alreadyInTeamError')}
           description={existingTeam.teamName}
           action={
-            <div className="flex gap-3">
+            <div className="flex flex-wrap justify-center gap-3">
               <SecondaryButton type="button" onClick={() => navigate(`/teams/${existingTeam.teamId}/members`)}>
                 {t('teams.viewRoster')}
               </SecondaryButton>
-              <PrimaryButton type="button" onClick={() => navigate(`/courses/${courseId}/candidates`)}>
-                {t('candidate.open')}
-              </PrimaryButton>
+              {isExistingLeader && !isExistingFull && (
+                <PrimaryButton type="button" onClick={() => navigate(`/courses/${courseId}/candidates`)}>
+                  {t('candidate.open')}
+                </PrimaryButton>
+              )}
             </div>
           }
         />
@@ -217,7 +282,7 @@ export const CreateTeamPage: React.FC = () => {
               <label className="block text-[13px] font-bold text-[#1E1917] mb-1.5">{t('team.targetSize')}</label>
               <select
                 value={capacity}
-                onChange={(e) => setCapacity(Number(e.target.value))}
+                onChange={(e) => handleCapacityChange(Number(e.target.value))}
                 className="w-full min-h-[44px] px-3 rounded-xl bg-[#FAF7F2] border border-[#E8E2D8] text-[14px]"
               >
                 {[3, 4, 5, 6].map((n) => (
@@ -258,72 +323,114 @@ export const CreateTeamPage: React.FC = () => {
           </div>
         </Card>
 
-        {/* Mode B: Register Existing Members (Pending Confirmation) */}
+        {/* Mode B: Register Existing Members by Member ID (48h Reserved Seats) */}
         {mode === 'existing' && (
-          <Card className="p-5 space-y-3">
+          <Card className="p-5 space-y-3.5">
             <div className="flex items-center justify-between gap-2">
-              <h2 className="text-[15px] font-bold text-[#1E1917]">{t('team.existingMembersTitle')}</h2>
-              <SecondaryButton type="button" onClick={addPendingMember} className="!min-h-[36px] !py-1 !text-[12px]">
-                <Plus className="w-3.5 h-3.5" />
-                <span>{t('team.addExistingMember')}</span>
-              </SecondaryButton>
+              <h2 className="text-[15px] font-bold text-[#1E1917] flex items-center gap-2">
+                <UserPlus className="w-4 h-4 text-[#C05252]" />
+                <span>{t('team.existingMembersTitle')}</span>
+              </h2>
+              <span className="text-[12px] font-bold text-[#C05252] tabular-nums">
+                {knownMemberIds.length} / {Math.max(0, capacity - 1)}
+              </span>
             </div>
             <p className="text-[12px] text-[#6E665E] leading-relaxed">{t('team.existingMembersHint')}</p>
 
-            <div className="space-y-2.5">
-              {pendingMembers.map((pm) => (
-                <div key={pm.id} className="p-3 rounded-xl bg-[#FAF7F2] border border-[#E8E2D8] flex flex-wrap items-center gap-2.5">
-                  <input
-                    type="text"
-                    value={pm.label}
-                    onChange={(e) =>
-                      setPendingMembers((prev) =>
-                        prev.map((x) => (x.id === pm.id ? { ...x, label: e.target.value } : x))
-                      )
-                    }
-                    className="flex-1 min-w-[110px] px-2.5 py-1.5 rounded-lg bg-white border border-[#E8E2D8] text-[13px] font-semibold"
-                  />
-                  <select
-                    value={pm.discType}
-                    onChange={(e) =>
-                      setPendingMembers((prev) =>
-                        prev.map((x) => (x.id === pm.id ? { ...x, discType: e.target.value as DISCType } : x))
-                      )
-                    }
-                    className="px-2.5 py-1.5 rounded-lg bg-white border border-[#E8E2D8] text-[13px]"
-                  >
-                    {(['D', 'I', 'S', 'C'] as DISCType[]).map((dt) => (
-                      <option key={dt} value={dt}>
-                        {dt} · {lang === 'zh-TW' ? DISC_ARCHETYPES[dt].animalZh : DISC_ARCHETYPES[dt].animalEn}
-                      </option>
-                    ))}
-                  </select>
-                  <span className="px-2 py-0.5 rounded-full bg-[#FCF0E5] text-[#B7561F] text-[11px] font-semibold">
-                    {t('team.pendingConfirmBadge')}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => setPendingMembers((prev) => prev.filter((x) => x.id !== pm.id))}
-                    className="p-1.5 text-[#736B63] hover:text-[#B93838] cursor-pointer"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
-                </div>
-              ))}
+            {/* Member ID input row */}
+            <div className="flex flex-col sm:flex-row gap-2">
+              <input
+                type="text"
+                value={memberIdInput}
+                onChange={(e) => {
+                  setMemberIdInput(e.target.value);
+                  setMemberIdError('');
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    handleAddKnownMember();
+                  }
+                }}
+                placeholder={t('team.memberIdInputPlaceholder')}
+                className="flex-1 min-h-[44px] px-3.5 rounded-xl bg-[#FAF7F2] border border-[#E8E2D8] focus:border-[#F08B8B] focus:outline-none text-[14px]"
+              />
+              <SecondaryButton
+                type="button"
+                onClick={() => handleAddKnownMember()}
+                disabled={knownMemberIds.length >= capacity - 1}
+                className="!min-h-[44px] !px-4 !text-[13px] shrink-0"
+              >
+                <Plus className="w-4 h-4" />
+                <span>{t('team.addExistingMember')}</span>
+              </SecondaryButton>
             </div>
 
-            <div className="grid grid-cols-3 gap-2 pt-2 text-center">
+            {memberIdError && (
+              <p className="text-[12px] font-semibold text-[#B93838] bg-[#FDF1F1] px-3 py-2 rounded-xl">
+                {memberIdError}
+              </p>
+            )}
+
+            {/* Added known teammates list (ID-only to preserve anonymity before acceptance) */}
+            {knownMemberIds.length > 0 && (
+              <div className="space-y-2">
+                {knownMemberIds.map((uid) => {
+                  const u = db.users[uid];
+                  if (!u) return null;
+                  const code = getUserMemberCode(u);
+                  return (
+                    <div
+                      key={uid}
+                      className="px-3.5 py-2.5 rounded-xl bg-[#FAF7F2] border border-[#E8E2D8] flex flex-wrap items-center justify-between gap-2"
+                    >
+                      <div className="flex items-center gap-2">
+                        <span className="text-[12px] font-semibold text-[#6E665E]">
+                          {lang === 'zh-TW' ? '組員 ID' : 'Member ID'}
+                        </span>
+                        <span className="px-2.5 py-0.5 rounded-md bg-[#FAE8E8] text-[#C05252] text-[13px] font-extrabold tabular-nums">
+                          {code}
+                        </span>
+                      </div>
+
+                      <div className="flex items-center gap-2">
+                        <span className="px-2.5 py-0.5 rounded-full bg-[#FCF0E5] text-[#B7561F] text-[11px] font-semibold">
+                          {t('team.pendingConfirmBadge')}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => setKnownMemberIds((prev) => prev.filter((id) => id !== uid))}
+                          className="p-1.5 text-[#736B63] hover:text-[#B93838] cursor-pointer"
+                          aria-label={t('common.delete')}
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+
+            {/* Live seat breakdown */}
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1 text-center">
+              <div className="p-2.5 rounded-xl bg-[#FAF7F2]">
+                <p className="text-[11px] text-[#6E665E]">{t('team.targetSize')}</p>
+                <p className="text-[18px] font-bold tabular-nums">{capacity}</p>
+              </div>
               <div className="p-2.5 rounded-xl bg-[#FAF7F2]">
                 <p className="text-[11px] text-[#6E665E]">{t('team.currentSize')}</p>
                 <p className="text-[18px] font-bold tabular-nums">1</p>
               </div>
-              <div className="p-2.5 rounded-xl bg-[#FAF7F2]">
-                <p className="text-[11px] text-[#6E665E]">{t('team.openSlots')}</p>
-                <p className="text-[18px] font-bold text-[#C05252] tabular-nums">{capacity - 1}</p>
+              <div className="p-2.5 rounded-xl bg-[#FCF0E5]">
+                <p className="text-[11px] text-[#B7561F]">{t('team.reservedCountLabel')}</p>
+                <p className="text-[18px] font-bold text-[#B7561F] tabular-nums">{knownMemberIds.length}</p>
               </div>
-              <div className="p-2.5 rounded-xl bg-[#FAF7F2]">
-                <p className="text-[11px] text-[#6E665E]">{t('team.targetSize')}</p>
-                <p className="text-[18px] font-bold tabular-nums">{capacity}</p>
+              <div className="p-2.5 rounded-xl bg-[#FAE8E8]">
+                <p className="text-[11px] text-[#C05252]">{t('team.openSlots')}</p>
+                <p className="text-[18px] font-bold text-[#C05252] tabular-nums">
+                  {Math.max(0, capacity - 1 - knownMemberIds.length)}
+                </p>
               </div>
             </div>
           </Card>
@@ -409,6 +516,7 @@ export const CandidatesListPage: React.FC = () => {
     currentUser,
     getUserTeamInCourse,
     getConfirmedMembers,
+    getTeamSeatStatus,
     sendInvitation,
     pushToast,
   } = useApp();
@@ -416,6 +524,10 @@ export const CandidatesListPage: React.FC = () => {
 
   const myTeam = getUserTeamInCourse(courseId);
   const myTeamMembers = myTeam ? getConfirmedMembers(myTeam.teamId) : [];
+  const seatStatus = myTeam ? getTeamSeatStatus(myTeam.teamId) : null;
+  const isLeader = Boolean(myTeam && currentUser && myTeam.leaderId === currentUser.userId);
+  const isTeamFull = Boolean(seatStatus?.isFull);
+  const canSearchAndInvite = Boolean(myTeam && isLeader && !isTeamFull);
 
   const [discFilter, setDiscFilter] = useState<'ALL' | DISCType>('ALL');
   const [goalFilter, setGoalFilter] = useState<'ALL' | CourseGoalCode>('ALL');
@@ -457,26 +569,7 @@ export const CandidatesListPage: React.FC = () => {
     return c;
   }, [openCandidates]);
 
-  const filtered = useMemo(() => {
-    return openCandidates
-      .filter((item) => {
-        if (discFilter !== 'ALL' && item.profile.primaryDISC !== discFilter) return false;
-        if (goalFilter !== 'ALL' && item.enrollment.primaryGoal !== goalFilter) return false;
-        return true;
-      })
-      .sort((a, b) => {
-        if (!a.match || !b.match) return a.profile.anonymousId.localeCompare(b.profile.anonymousId);
-        if (sortBy === 'skill') return (b.match.breakdown.skills ?? -1) - (a.match.breakdown.skills ?? -1);
-        if (sortBy === 'goal') return (b.match.breakdown.goal ?? -1) - (a.match.breakdown.goal ?? -1);
-        return (b.match.score ?? -1) - (a.match.score ?? -1);
-      });
-  }, [openCandidates, discFilter, goalFilter, sortBy]);
-
-  const inviteTarget = inviteTargetId
-    ? openCandidates.find((c) => c.profile.userId === inviteTargetId)
-    : undefined;
-
-  const getInviteStatus = (candidateUserId: string): 'PENDING' | 'DECLINED' | null => {
+  const getInviteStatus = (candidateUserId: string): 'PENDING' | 'DECLINED' | 'ACCEPTED' | null => {
     if (!myTeam) return null;
     if (
       db.requests.some(
@@ -493,6 +586,16 @@ export const CandidatesListPage: React.FC = () => {
         (r) =>
           r.teamId === myTeam.teamId &&
           r.candidateUserId === candidateUserId &&
+          r.status === 'ACCEPTED'
+      )
+    ) {
+      return 'ACCEPTED';
+    }
+    if (
+      db.requests.some(
+        (r) =>
+          r.teamId === myTeam.teamId &&
+          r.candidateUserId === candidateUserId &&
           r.status === 'DECLINED'
       )
     ) {
@@ -500,6 +603,29 @@ export const CandidatesListPage: React.FC = () => {
     }
     return null;
   };
+
+  const filtered = useMemo(() => {
+    return openCandidates
+      .filter((item) => {
+        if (discFilter !== 'ALL' && item.profile.primaryDISC !== discFilter) return false;
+        if (goalFilter !== 'ALL' && item.enrollment.primaryGoal !== goalFilter) return false;
+        return true;
+      })
+      .sort((a, b) => {
+        const aInvited = getInviteStatus(a.profile.userId) !== null ? 1 : 0;
+        const bInvited = getInviteStatus(b.profile.userId) !== null ? 1 : 0;
+        if (aInvited !== bInvited) return aInvited - bInvited;
+
+        if (!a.match || !b.match) return a.profile.anonymousId.localeCompare(b.profile.anonymousId);
+        if (sortBy === 'skill') return (b.match.breakdown.skills ?? -1) - (a.match.breakdown.skills ?? -1);
+        if (sortBy === 'goal') return (b.match.breakdown.goal ?? -1) - (a.match.breakdown.goal ?? -1);
+        return (b.match.score ?? -1) - (a.match.score ?? -1);
+      });
+  }, [openCandidates, discFilter, goalFilter, sortBy, myTeam, db.requests]);
+
+  const inviteTarget = inviteTargetId
+    ? openCandidates.find((c) => c.profile.userId === inviteTargetId)
+    : undefined;
 
   const handleSendInvite = (roles: string[], message: string) => {
     if (!myTeam || !inviteTarget) return;
@@ -528,7 +654,10 @@ export const CandidatesListPage: React.FC = () => {
 
       {!myTeam && (
         <Card className="p-4 bg-[#FCF0E5] border-[#D95933]/30 flex flex-wrap items-center justify-between gap-3">
-          <p className="text-[13px] font-medium text-[#9A4224]">{t('candidate.needTeamFirst')}</p>
+          <div className="flex items-start gap-2.5">
+            <Lock className="w-4 h-4 text-[#B7561F] shrink-0 mt-0.5" />
+            <p className="text-[13px] font-medium text-[#9A4224]">{t('candidate.needTeamFirst')}</p>
+          </div>
           <PrimaryButton
             type="button"
             onClick={() => navigate(`/courses/${courseId}/teams/create`)}
@@ -536,6 +665,46 @@ export const CandidatesListPage: React.FC = () => {
           >
             {t('course.cardFindBtn')}
           </PrimaryButton>
+        </Card>
+      )}
+
+      {myTeam && !isLeader && (
+        <Card className="p-4 bg-[#FAF7F2] border-[#E8E2D8] flex items-start gap-2.5">
+          <Lock className="w-4 h-4 text-[#736B63] shrink-0 mt-0.5" />
+          <p className="text-[13px] font-medium text-[#5B524B]">{t('candidate.leaderOnlyLock')}</p>
+        </Card>
+      )}
+
+      {myTeam && isLeader && isTeamFull && (
+        <Card className="p-4 bg-[#FCF0E5] border-[#D95933]/35 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-start gap-2.5">
+            <Lock className="w-4 h-4 text-[#B7561F] shrink-0 mt-0.5" />
+            <p className="text-[13px] font-medium text-[#9A4224]">
+              {t('candidate.teamFullLock', {
+                current: myTeamMembers.length,
+                max: myTeam.capacity,
+              })}
+            </p>
+          </div>
+          <SecondaryButton
+            type="button"
+            onClick={() => navigate(`/teams/${myTeam.teamId}/members`)}
+            className="!min-h-[36px] !py-1 !text-[12px]"
+          >
+            {t('teams.viewRoster')}
+          </SecondaryButton>
+        </Card>
+      )}
+
+      {canSearchAndInvite && seatStatus && seatStatus.activeReservedCount > 0 && (
+        <Card className="p-4 bg-[#FFF5E6] border-[#F5D7A8] flex items-start gap-2.5">
+          <Clock className="w-4 h-4 text-[#B86A00] shrink-0 mt-0.5" />
+          <p className="text-[12px] font-medium text-[#8A530B] leading-relaxed">
+            {t('team.reservedBanner', {
+              reserved: seatStatus.activeReservedCount,
+              open: seatStatus.openSlotsForNewMembers,
+            })}
+          </p>
         </Card>
       )}
 
@@ -607,16 +776,26 @@ export const CandidatesListPage: React.FC = () => {
                 <div className="space-y-3">
                   <div className="flex items-start justify-between gap-2">
                     <div
-                      onClick={() => navigate(`/courses/${courseId}/candidates/${profile.userId}`)}
-                      className="flex items-center gap-3 cursor-pointer"
+                      onClick={() => {
+                        if (canSearchAndInvite) {
+                          navigate(`/courses/${courseId}/candidates/${profile.userId}`);
+                        }
+                      }}
+                      className={`flex items-center gap-3 ${
+                        canSearchAndInvite ? 'cursor-pointer' : 'cursor-not-allowed opacity-75'
+                      }`}
                     >
                       <MascotAvatar type={profile.primaryDISC} size="md" />
                       <div>
                         <div className="flex items-center gap-1.5 flex-wrap">
-                          <h3 className="text-[16px] font-bold text-[#1E1917] hover:text-[#C05252]">
+                          <h3
+                            className={`text-[16px] font-bold text-[#1E1917] ${
+                              canSearchAndInvite ? 'hover:text-[#C05252]' : ''
+                            }`}
+                          >
                             {profile.anonymousId}
                           </h3>
-                          {inviteStatus === 'DECLINED' && (
+                          {(inviteStatus === 'DECLINED' || inviteStatus === 'ACCEPTED') && (
                             <span className="px-2 py-0.5 rounded-full bg-[#F6EEE0] border border-[#E8E2D8] text-[#736B63] text-[10px] font-bold">
                               {t('candidate.previouslyInvited')}
                             </span>
@@ -666,21 +845,33 @@ export const CandidatesListPage: React.FC = () => {
                 <div className="flex items-center gap-2 pt-1">
                   <SecondaryButton
                     type="button"
-                    onClick={() => navigate(`/courses/${courseId}/candidates/${profile.userId}`)}
+                    disabled={!canSearchAndInvite}
+                    onClick={() => {
+                      if (canSearchAndInvite) {
+                        navigate(`/courses/${courseId}/candidates/${profile.userId}`);
+                      }
+                    }}
                     className="flex-1 !min-h-[42px] !text-[13px]"
                   >
-                    {t('candidate.viewProfile')}
+                    {!canSearchAndInvite && <Lock className="w-3.5 h-3.5" />}
+                    <span>{t('candidate.viewProfile')}</span>
                   </SecondaryButton>
                   <PrimaryButton
                     type="button"
-                    disabled={!myTeam || invited}
-                    onClick={() => setInviteTargetId(profile.userId)}
+                    disabled={!canSearchAndInvite || invited}
+                    onClick={() => {
+                      if (canSearchAndInvite) {
+                        setInviteTargetId(profile.userId);
+                      }
+                    }}
                     className="flex-[1.3] !min-h-[42px] !text-[13px]"
                   >
                     {inviteStatus === 'PENDING'
                       ? t('candidate.invited')
-                      : inviteStatus === 'DECLINED'
+                      : inviteStatus === 'DECLINED' || inviteStatus === 'ACCEPTED'
                       ? t('candidate.previouslyInvited')
+                      : isTeamFull
+                      ? t('team.fullDisabled')
                       : t('candidate.invite')}
                   </PrimaryButton>
                 </div>
@@ -711,8 +902,10 @@ export const CandidateProfilePage: React.FC = () => {
   const navigate = useNavigate();
   const {
     db,
+    currentUser,
     getUserTeamInCourse,
     getConfirmedMembers,
+    getTeamSeatStatus,
     sendInvitation,
     pushToast,
   } = useApp();
@@ -724,6 +917,42 @@ export const CandidateProfilePage: React.FC = () => {
   const enrollment = db.enrollments.find((e) => e.courseId === courseId && e.userId === candidateId);
   const myTeam = getUserTeamInCourse(courseId);
   const myTeamMembers = myTeam ? getConfirmedMembers(myTeam.teamId) : [];
+  const seatStatus = myTeam ? getTeamSeatStatus(myTeam.teamId) : null;
+  const isLeader = Boolean(myTeam && currentUser && myTeam.leaderId === currentUser.userId);
+  const isTeamFull = Boolean(seatStatus?.isFull);
+  const canSearchAndInvite = Boolean(myTeam && isLeader && !isTeamFull);
+
+  if (!canSearchAndInvite) {
+    const lockMsg = !myTeam
+      ? t('candidate.needTeamFirst')
+      : !isLeader
+      ? t('candidate.leaderOnlyLock')
+      : t('candidate.teamFullLock', {
+          current: myTeamMembers.length,
+          max: myTeam.capacity,
+        });
+    return (
+      <div className="space-y-4">
+        <PageHeader title={t('candidate.profileTitle')} backTo={`/courses/${courseId}/hub`} />
+        <EmptyState
+          icon={<Lock className="w-6 h-6" />}
+          title={t('candidate.profileTitle')}
+          description={lockMsg}
+          action={
+            myTeam ? (
+              <SecondaryButton type="button" onClick={() => navigate(`/teams/${myTeam.teamId}/members`)}>
+                {t('teams.viewRoster')}
+              </SecondaryButton>
+            ) : (
+              <PrimaryButton type="button" onClick={() => navigate(`/courses/${courseId}/teams/create`)}>
+                {t('course.cardFindBtn')}
+              </PrimaryButton>
+            )
+          }
+        />
+      </div>
+    );
+  }
 
   if (!profile) {
     return (
@@ -906,13 +1135,15 @@ export const CandidateProfilePage: React.FC = () => {
       <PrimaryButton
         fullWidth
         type="button"
-        disabled={!myTeam || alreadyInvited}
+        disabled={!canSearchAndInvite || alreadyInvited}
         onClick={() => setInviteOpen(true)}
       >
         {inviteStatus === 'PENDING'
           ? t('candidate.invited')
           : inviteStatus === 'DECLINED'
           ? t('candidate.previouslyInvited')
+          : isTeamFull
+          ? t('team.fullDisabled')
           : t('candidate.invite')}
       </PrimaryButton>
 
@@ -980,14 +1211,13 @@ export const InvitationSentPage: React.FC = () => {
         <PrimaryButton fullWidth type="button" onClick={() => navigate('/requests')}>
           {t('candidate.checkRequests')}
         </PrimaryButton>
-        <div className="grid grid-cols-2 gap-2.5">
-          <SecondaryButton type="button" onClick={() => navigate(`/courses/${courseId}/hub`)}>
-            {t('candidate.returnHub')}
-          </SecondaryButton>
-          <SecondaryButton type="button" onClick={() => navigate(`/courses/${courseId}/candidates`)}>
-            {t('candidate.backCandidates')}
-          </SecondaryButton>
-        </div>
+        <SecondaryButton
+          fullWidth
+          type="button"
+          onClick={() => navigate(`/courses/${courseId}/candidates`)}
+        >
+          {t('candidate.backCandidates')}
+        </SecondaryButton>
       </div>
     </div>
   );

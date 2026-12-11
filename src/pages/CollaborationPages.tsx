@@ -31,7 +31,7 @@ import {
   X,
 } from 'lucide-react';
 import { Coupon, MeetingFormat } from '../types';
-import { useApp } from '../context/AppContext';
+import { getUserMemberCode, useApp } from '../context/AppContext';
 import { useI18n } from '../i18n/I18nContext';
 import {
   GROWTH_ROLE_OPTIONS,
@@ -570,12 +570,13 @@ export const TeamSuccessPage: React.FC = () => {
 export const TeamMembersPage: React.FC = () => {
   const { teamId } = useParams<{ teamId: string }>();
   const navigate = useNavigate();
-  const { db, currentUser, getConfirmedMembers, leaveTeam, pushToast } = useApp();
+  const { db, currentUser, getConfirmedMembers, getTeamSeatStatus, withdrawRequest, leaveTeam, pushToast } = useApp();
   const { lang, t } = useI18n();
   const [leaveOpen, setLeaveOpen] = useState(false);
 
   const team = teamId ? db.teams[teamId] : undefined;
   const members = team ? getConfirmedMembers(team.teamId) : [];
+  const seatStatus = team ? getTeamSeatStatus(team.teamId) : null;
   const isConfirmedMember = Boolean(
     currentUser && members.some((m) => m.user.userId === currentUser.userId)
   );
@@ -609,10 +610,17 @@ export const TeamMembersPage: React.FC = () => {
   const course = db.courses[team.courseId];
 
   const handleLeaveConfirm = () => {
+    if (isLeader) {
+      pushToast(t('teams.leaderCannotLeave'), 'error');
+      setLeaveOpen(false);
+      return;
+    }
     const res = leaveTeam(team.teamId);
     if (res.ok) {
       pushToast(lang === 'zh-TW' ? '已離開隊伍，你可以重新加入其他隊伍。' : 'You have left the team.', 'info');
       navigate('/my-teams');
+    } else if (res.errorKey) {
+      pushToast(t(res.errorKey), 'error');
     }
   };
 
@@ -763,6 +771,66 @@ export const TeamMembersPage: React.FC = () => {
         })}
       </div>
 
+      {/* Pending 48h Reserved Known-Teammate Invitations */}
+      {seatStatus && seatStatus.activeReservedRequests.length > 0 && (
+        <Card className="p-5 bg-[#FFFDF8] border-[#F5D7A8] space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="text-[15px] font-bold text-[#8A530B] flex items-center gap-2">
+              <Clock className="w-4 h-4 text-[#B86A00]" />
+              <span>{t('team.reservedSectionTitle')}</span>
+            </h3>
+            <span className="px-2.5 py-0.5 rounded-full bg-[#FCF0E5] text-[#B7561F] text-[12px] font-bold tabular-nums">
+              {seatStatus.activeReservedCount}
+            </span>
+          </div>
+          <p className="text-[12px] text-[#6E542B] leading-relaxed">
+            {t('team.reservedSectionHint', { open: seatStatus.openSlotsForNewMembers })}
+          </p>
+          <div className="space-y-2">
+            {seatStatus.activeReservedRequests.map((req) => {
+              const invitedUser = db.users[req.candidateUserId];
+              const memberCode = invitedUser ? getUserMemberCode(invitedUser) : req.candidateUserId;
+              const hoursLeft = Math.max(
+                0,
+                Math.ceil((new Date(req.expiresAt).getTime() - Date.now()) / (1000 * 3600))
+              );
+              return (
+                <div
+                  key={req.requestId}
+                  className="p-3 rounded-xl bg-white border border-[#E8E2D8] flex flex-wrap items-center justify-between gap-2.5"
+                >
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="text-[12px] font-semibold text-[#6E665E]">
+                        {lang === 'zh-TW' ? '組員 ID' : 'Member ID'}
+                      </span>
+                      <span className="px-2 py-0.5 rounded-md bg-[#FAE8E8] text-[#C05252] text-[12px] font-extrabold tabular-nums">
+                        {memberCode}
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-[#B86A00] font-semibold tabular-nums mt-0.5">
+                      {t('request.expiresIn', { hours: hoursLeft })}
+                    </p>
+                  </div>
+                  {isLeader && (
+                    <SecondaryButton
+                      type="button"
+                      onClick={() => {
+                        withdrawRequest(req.requestId);
+                        pushToast(t('request.withdrawn'), 'info');
+                      }}
+                      className="!min-h-[34px] !py-1 !px-3 !text-[12px]"
+                    >
+                      {t('request.withdraw')}
+                    </SecondaryButton>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </Card>
+      )}
+
       {/* Quick Collaboration & Leave Team Footer */}
       <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
         <div className="flex flex-wrap gap-2">
@@ -776,25 +844,30 @@ export const TeamMembersPage: React.FC = () => {
           </SecondaryButton>
         </div>
 
-        <DangerButton type="button" onClick={() => setLeaveOpen(true)}>
-          <LogOut className="w-4 h-4" />
-          {t('teams.leaveTeam')}
-        </DangerButton>
+        {isLeader ? (
+          <span className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#FAF7F2] border border-[#E8E2D8] text-[12px] font-semibold text-[#736B63]">
+            <Lock className="w-3.5 h-3.5" />
+            <span>{t('teams.leaderCannotLeave')}</span>
+          </span>
+        ) : (
+          <DangerButton type="button" onClick={() => setLeaveOpen(true)}>
+            <LogOut className="w-4 h-4" />
+            {t('teams.leaveTeam')}
+          </DangerButton>
+        )}
       </div>
 
-      <ConfirmDialog
-        open={leaveOpen}
-        onClose={() => setLeaveOpen(false)}
-        onConfirm={handleLeaveConfirm}
-        title={t('teams.leaveConfirmTitle')}
-        body={
-          isLeader
-            ? `${t('teams.leaveConfirmBody')} ${t('teams.transferLeaderFirst')}`
-            : t('teams.leaveConfirmBody')
-        }
-        confirmLabel={t('teams.leaveTeam')}
-        danger
-      />
+      {!isLeader && (
+        <ConfirmDialog
+          open={leaveOpen}
+          onClose={() => setLeaveOpen(false)}
+          onConfirm={handleLeaveConfirm}
+          title={t('teams.leaveConfirmWithName', { teamName: team.teamName })}
+          body={t('teams.leaveConfirmBody')}
+          confirmLabel={t('teams.leaveTeam')}
+          danger
+        />
+      )}
     </div>
   );
 };
@@ -1260,6 +1333,24 @@ export const TeamChatPage: React.FC = () => {
             <div>
               <p className="text-[14px] font-bold text-[#1E1917]">{t('chat.toolPulse')}</p>
               <p className="text-[12px] text-[#6E665E]">{t('chat.toolPulseDesc')}</p>
+            </div>
+          </button>
+
+          {/* 7. 期末同儕互評 */}
+          <button
+            type="button"
+            onClick={() => {
+              setSheetOpen(false);
+              navigate(`/teams/${team.teamId}/peer-review`);
+            }}
+            className="w-full flex items-center gap-3.5 p-3.5 rounded-2xl bg-[#FAF7F2] hover:bg-[#FAE8E8] border border-[#E8E2D8] text-left cursor-pointer transition-colors"
+          >
+            <div className="w-10 h-10 rounded-xl bg-[#FCF0E5] text-[#C05252] flex items-center justify-center shrink-0">
+              <Award className="w-5 h-5" />
+            </div>
+            <div>
+              <p className="text-[14px] font-bold text-[#1E1917]">{t('chat.toolPeerReview')}</p>
+              <p className="text-[12px] text-[#6E665E]">{t('chat.toolPeerReviewDesc')}</p>
             </div>
           </button>
         </div>

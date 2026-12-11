@@ -29,8 +29,8 @@ import {
 /** A1: Login Page (/login) */
 export const LoginPage: React.FC = () => {
   const navigate = useNavigate();
-  const { loginWithEmail, setQuickDemoMode, pushToast } = useApp();
-  const { lang, t } = useI18n();
+  const { loginWithEmail } = useApp();
+  const { t } = useI18n();
 
   const [email, setEmail] = useState('111306082@nccu.edu.tw');
   const [password, setPassword] = useState('nccu2026demo');
@@ -171,59 +171,6 @@ export const LoginPage: React.FC = () => {
           <span>{t('auth.noAccount')}</span>
           <ArrowRight className="w-4 h-4" />
         </button>
-      </div>
-
-      {/* Quick Demo Persona Entry */}
-      <div className="mt-7 p-4 rounded-2xl bg-white/85 border border-[#E8E2D8] space-y-2.5">
-        <div className="flex items-center justify-between gap-2">
-          <p className="text-[12px] font-bold text-[#6E665E]">{t('auth.quickDemoTitle')}</p>
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#FAE8E8] text-[#C05252] text-[10px] font-bold">
-            <Zap className="w-3 h-3" />
-            {lang === 'zh-TW' ? '免手打自動帶入' : 'Auto-Fill Ready'}
-          </span>
-        </div>
-
-        {/* Auto-Fill Login into Form so user can experience the Login step without typing */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-          <button
-            type="button"
-            onClick={() => {
-              setQuickDemoMode(true);
-              setEmail('111306082@nccu.edu.tw');
-              setPassword('nccu2026demo');
-              setError('');
-              pushToast(
-                lang === 'zh-TW'
-                  ? '已自動帶入學生帳號（Mary Lu），直接點選「登入」即可！'
-                  : 'Student account (Mary Lu) auto-filled — click Log In to enter!',
-                'success'
-              );
-              window.scrollTo({ top: 0, behavior: 'smooth' });
-            }}
-            className="px-3.5 py-2.5 rounded-xl bg-[#FAF7F2] hover:bg-[#FAE8E8] border border-[#E8E2D8] text-[13px] font-semibold text-[#1E1917] text-left cursor-pointer transition-colors"
-          >
-            {t('auth.quickDemoStudent')}
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setQuickDemoMode(true);
-              setEmail('111306010@nccu.edu.tw');
-              setPassword('nccu2026demo');
-              setError('');
-              pushToast(
-                lang === 'zh-TW'
-                  ? '已自動帶入組長帳號（Jason Lin），直接點選「登入」即可！'
-                  : 'Team Leader account (Jason Lin) auto-filled — click Log In to enter!',
-                'success'
-              );
-              window.scrollTo({ top: 0, behavior: 'smooth' });
-            }}
-            className="px-3.5 py-2.5 rounded-xl bg-[#FAF7F2] hover:bg-[#FAE8E8] border border-[#E8E2D8] text-[13px] font-semibold text-[#1E1917] text-left cursor-pointer transition-colors"
-          >
-            {t('auth.quickDemoLeader')}
-          </button>
-        </div>
       </div>
 
       <Modal open={forgotOpen} onClose={() => setForgotOpen(false)} title={t('auth.forgot')} maxWidthClass="max-w-sm">

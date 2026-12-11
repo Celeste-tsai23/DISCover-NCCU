@@ -245,6 +245,8 @@ export interface TeamRequest {
   createdAt: string;
   expiresAt: string;
   respondedAt?: string;
+  /** True when sent to a pre-selected known teammate while registering an existing team (48h reserved seat) */
+  isReservedPreMember?: boolean;
 }
 
 export interface Conversation {

@@ -802,50 +802,83 @@ export const CourseHubPage: React.FC = () => {
       {/* Dual Primary Track Cards (Find Teammates vs Join Existing Team) */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {/* Card A: Find Teammates (Leader Track) */}
-        <Card className="p-5 flex flex-col justify-between space-y-4">
-          <div>
-            <div className="flex items-center justify-between gap-2 mb-2">
-              <h2 className="text-[18px] font-bold text-[#1E1917] flex items-center gap-2">
-                <Users className="w-5 h-5 text-[#C05252]" />
-                <span>{t('course.cardFindTitle')}</span>
-              </h2>
-              <span className="px-2.5 py-0.5 rounded-full bg-[#FAE8E8] text-[#C05252] text-[12px] font-bold tabular-nums">
-                {stats.openStudents}
-              </span>
-            </div>
-            <p className="text-[13px] text-[#6E665E] leading-relaxed">{t('course.cardFindDesc')}</p>
-          </div>
-          <div className="space-y-2">
-            {myTeam ? (
-              <PrimaryButton
-                fullWidth
-                type="button"
-                onClick={() => ensureCourseUnlockedThen(`/courses/${course.courseId}/candidates`)}
-              >
-                <span>{t('course.cardFindBrowseBtn', { count: stats.openStudents })}</span>
-                <ArrowRight className="w-4 h-4" />
-              </PrimaryButton>
-            ) : (
-              <>
-                <PrimaryButton
-                  fullWidth
-                  type="button"
-                  onClick={() => ensureCourseUnlockedThen(`/courses/${course.courseId}/teams/create`)}
-                >
-                  <span>{t('course.cardFindBtn')}</span>
-                  <ArrowRight className="w-4 h-4" />
-                </PrimaryButton>
-                <SecondaryButton
-                  fullWidth
-                  type="button"
-                  onClick={() => ensureCourseUnlockedThen(`/courses/${course.courseId}/candidates`)}
-                >
-                  <span>{t('course.cardFindBrowseBtn', { count: stats.openStudents })}</span>
-                </SecondaryButton>
-              </>
-            )}
-          </div>
-        </Card>
+        {(() => {
+          const myTeamMembersCount = myTeam ? getConfirmedMembers(myTeam.teamId).length : 0;
+          const isMyTeamLeader = Boolean(myTeam && currentUser && myTeam.leaderId === currentUser.userId);
+          const isMyTeamFull = Boolean(
+            myTeam && (myTeamMembersCount >= myTeam.capacity || myTeam.recruitingStatus === 'FULL')
+          );
+
+          return (
+            <Card className="p-5 flex flex-col justify-between space-y-4">
+              <div>
+                <div className="flex items-center justify-between gap-2 mb-2">
+                  <h2 className="text-[18px] font-bold text-[#1E1917] flex items-center gap-2">
+                    <Users className="w-5 h-5 text-[#C05252]" />
+                    <span>{t('course.cardFindTitle')}</span>
+                  </h2>
+                  <span className="px-2.5 py-0.5 rounded-full bg-[#FAE8E8] text-[#C05252] text-[12px] font-bold tabular-nums">
+                    {stats.openStudents}
+                  </span>
+                </div>
+                <p className="text-[13px] text-[#6E665E] leading-relaxed">{t('course.cardFindDesc')}</p>
+                <p className="text-[11px] font-semibold text-[#9A4224] mt-2">
+                  • {t('candidate.leaderOnlyShort')}
+                </p>
+              </div>
+              <div className="space-y-2">
+                {myTeam ? (
+                  !isMyTeamLeader ? (
+                    <div className="space-y-2">
+                      <div className="px-3.5 py-2.5 rounded-xl bg-[#FAF7F2] border border-[#E8E2D8] text-[12px] text-[#6E665E] flex items-start gap-2">
+                        <Lock className="w-4 h-4 text-[#736B63] shrink-0 mt-0.5" />
+                        <span>{t('candidate.leaderOnlyLock')}</span>
+                      </div>
+                      <PrimaryButton fullWidth type="button" disabled>
+                        <Lock className="w-4 h-4" />
+                        <span>{t('course.cardFindBrowseBtn', { count: stats.openStudents })}</span>
+                      </PrimaryButton>
+                    </div>
+                  ) : isMyTeamFull ? (
+                    <div className="space-y-2">
+                      <div className="px-3.5 py-2.5 rounded-xl bg-[#FCF0E5] border border-[#D95933]/30 text-[12px] text-[#9A4224] flex items-start gap-2">
+                        <Lock className="w-4 h-4 text-[#B7561F] shrink-0 mt-0.5" />
+                        <span>
+                          {t('candidate.teamFullLock', {
+                            current: myTeamMembersCount,
+                            max: myTeam.capacity,
+                          })}
+                        </span>
+                      </div>
+                      <PrimaryButton fullWidth type="button" disabled>
+                        <Lock className="w-4 h-4" />
+                        <span>{t('team.fullDisabled')}</span>
+                      </PrimaryButton>
+                    </div>
+                  ) : (
+                    <PrimaryButton
+                      fullWidth
+                      type="button"
+                      onClick={() => ensureCourseUnlockedThen(`/courses/${course.courseId}/candidates`)}
+                    >
+                      <span>{t('course.cardFindBrowseBtn', { count: stats.openStudents })}</span>
+                      <ArrowRight className="w-4 h-4" />
+                    </PrimaryButton>
+                  )
+                ) : (
+                  <PrimaryButton
+                    fullWidth
+                    type="button"
+                    onClick={() => ensureCourseUnlockedThen(`/courses/${course.courseId}/teams/create`)}
+                  >
+                    <span>{t('course.cardFindBtn')}</span>
+                    <ArrowRight className="w-4 h-4" />
+                  </PrimaryButton>
+                )}
+              </div>
+            </Card>
+          );
+        })()}
 
         {/* Card B: Join Existing Team (Student Track) */}
         <Card className="p-5 flex flex-col justify-between space-y-4">

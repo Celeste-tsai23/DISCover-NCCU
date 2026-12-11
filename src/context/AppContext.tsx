@@ -62,6 +62,21 @@ interface ActionResult<T = undefined> {
   data?: T;
 }
 
+export function getUserMemberCode(user: { userId: string; anonymousId?: string }): string {
+  const match = user.anonymousId?.match(/#([A-Za-z0-9]+)/);
+  if (match) return `#${match[1].toUpperCase()}`;
+  return `#${user.userId.replace(/^u_/i, '').toUpperCase()}`;
+}
+
+export interface TeamSeatStatus {
+  capacity: number;
+  confirmedCount: number;
+  activeReservedCount: number;
+  activeReservedRequests: TeamRequest[];
+  openSlotsForNewMembers: number;
+  isFull: boolean;
+}
+
 interface AppContextValue {
   db: DemoDatabase;
   currentUser: UserAccount | null;
@@ -91,6 +106,8 @@ interface AppContextValue {
   }>;
   getUserEnrollment: (courseId: string, userId?: string) => CourseEnrollment | undefined;
   getUserTeamInCourse: (courseId: string, userId?: string) => Team | undefined;
+  findUserByMemberId: (query: string) => UserAccount | undefined;
+  getTeamSeatStatus: (teamId: string) => TeamSeatStatus;
 
   // Auth A
   loginWithEmail: (email: string) => ActionResult<UserAccount>;
@@ -151,6 +168,7 @@ interface AppContextValue {
     meetingPreferences: string;
     collaborationNorms: string;
     pendingRegisteredMembers: PendingRegisteredMember[];
+    knownMemberUserIds?: string[];
   }) => ActionResult<Team>;
 
   // Requests D & E
@@ -350,6 +368,43 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
   }, [db]);
 
+  // Periodically expire overdue PENDING requests (including 48h reserved teammate invitations)
+  useEffect(() => {
+    const expireOverdue = () => {
+      const nowMs = Date.now();
+      const nowIso = new Date(nowMs).toISOString();
+      setDb((prev) => {
+        const overdue = prev.requests.filter(
+          (r) => r.status === 'PENDING' && new Date(r.expiresAt).getTime() <= nowMs
+        );
+        if (overdue.length === 0) return prev;
+        const overdueIds = new Set(overdue.map((r) => r.requestId));
+        const nextTeams = { ...prev.teams };
+        overdue.forEach((r) => {
+          if (r.isReservedPreMember && nextTeams[r.teamId]) {
+            nextTeams[r.teamId] = {
+              ...nextTeams[r.teamId],
+              pendingRegisteredMembers: nextTeams[r.teamId].pendingRegisteredMembers.filter(
+                (pm) => pm.candidateId !== r.candidateUserId
+              ),
+            };
+          }
+        });
+        return {
+          ...prev,
+          teams: nextTeams,
+          requests: prev.requests.map((r) =>
+            overdueIds.has(r.requestId) ? { ...r, status: 'EXPIRED' as const, respondedAt: nowIso } : r
+          ),
+        };
+      });
+    };
+
+    expireOverdue();
+    const intervalId = setInterval(expireOverdue, 30000);
+    return () => clearInterval(intervalId);
+  }, []);
+
   // Sync user.preferredLanguage when language changes
   useEffect(() => {
     if (!db.currentUserId) return;
@@ -459,6 +514,65 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       return mem ? db.teams[mem.teamId] : undefined;
     },
     [db.memberships, db.teams, db.currentUserId]
+  );
+
+  const findUserByMemberId = useCallback(
+    (query: string): UserAccount | undefined => {
+      const raw = query.trim().toLowerCase();
+      if (!raw) return undefined;
+      const normalized = raw.replace(/^#/, '');
+      return Object.values(db.users).find((u) => {
+        const code = getUserMemberCode(u).toLowerCase();
+        const codeNoHash = code.replace(/^#/, '');
+        return (
+          code === raw ||
+          codeNoHash === normalized ||
+          u.anonymousId.toLowerCase() === raw ||
+          u.userId.toLowerCase() === raw ||
+          u.studentId.toLowerCase() === raw
+        );
+      });
+    },
+    [db.users]
+  );
+
+  const getTeamSeatStatus = useCallback(
+    (teamId: string): TeamSeatStatus => {
+      const team = db.teams[teamId];
+      if (!team) {
+        return {
+          capacity: 0,
+          confirmedCount: 0,
+          activeReservedCount: 0,
+          activeReservedRequests: [],
+          openSlotsForNewMembers: 0,
+          isFull: true,
+        };
+      }
+      const nowMs = Date.now();
+      const confirmedCount = db.memberships.filter(
+        (m) => m.teamId === teamId && m.membershipStatus === 'CONFIRMED'
+      ).length;
+      const activeReservedRequests = db.requests.filter(
+        (r) =>
+          r.teamId === teamId &&
+          r.isReservedPreMember === true &&
+          r.status === 'PENDING' &&
+          new Date(r.expiresAt).getTime() > nowMs
+      );
+      const activeReservedCount = activeReservedRequests.length;
+      const openSlotsForNewMembers = Math.max(0, team.capacity - confirmedCount - activeReservedCount);
+      const isFull = confirmedCount >= team.capacity || team.recruitingStatus === 'FULL';
+      return {
+        capacity: team.capacity,
+        confirmedCount,
+        activeReservedCount,
+        activeReservedRequests,
+        openSlotsForNewMembers,
+        isFull,
+      };
+    },
+    [db.teams, db.memberships, db.requests]
   );
 
   const unreadRequestsCount = useMemo(() => {
@@ -890,6 +1004,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       meetingPreferences: string;
       collaborationNorms: string;
       pendingRegisteredMembers: PendingRegisteredMember[];
+      knownMemberUserIds?: string[];
     }): ActionResult<Team> => {
       const uid = db.currentUserId;
       if (!uid) return { ok: false };
@@ -900,8 +1015,75 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         return { ok: false, errorKey: 'team.alreadyInTeamError' };
       }
 
-      const teamId = `team_${Date.now()}`;
-      const now = new Date().toISOString();
+      const nowMs = Date.now();
+      const now = new Date(nowMs).toISOString();
+      const teamId = `team_${nowMs}`;
+
+      const rawKnownIds =
+        input.mode === 'existing'
+          ? Array.from(
+              new Set([
+                ...(input.knownMemberUserIds || []),
+                ...input.pendingRegisteredMembers
+                  .map((pm) => pm.candidateId)
+                  .filter((id): id is string => Boolean(id)),
+              ])
+            )
+          : [];
+
+      const validKnownUserIds = rawKnownIds
+        .filter((memberUid) => {
+          if (memberUid === uid) return false;
+          if (!db.users[memberUid]) return false;
+          const alreadyInCourseTeam = db.memberships.some(
+            (m) => m.courseId === input.courseId && m.userId === memberUid && m.membershipStatus === 'CONFIRMED'
+          );
+          return !alreadyInCourseTeam;
+        })
+        .slice(0, Math.max(0, input.capacity - 1));
+
+      const resolvedPendingMembers: PendingRegisteredMember[] =
+        input.mode === 'existing'
+          ? validKnownUserIds.map((memberUid, idx) => {
+              const memberUser = db.users[memberUid];
+              const memberProfile = db.profiles[memberUid];
+              const matchingRow = input.pendingRegisteredMembers.find((pm) => pm.candidateId === memberUid);
+              return {
+                id: `pm_${nowMs}_${idx}`,
+                label: memberUser ? getUserMemberCode(memberUser) : memberUid,
+                candidateId: memberUid,
+                discType: memberProfile?.primaryDISC || matchingRow?.discType || 'C',
+                role: matchingRow?.role || input.openRoles[0] || 'data_analyst',
+                status: 'PENDING_CONFIRMATION',
+              };
+            })
+          : [];
+
+      const course = db.courses[input.courseId];
+      const plus48h = nowMs + 48 * 3600 * 1000;
+      const deadlineMs = course ? new Date(course.teamingDeadline).getTime() : plus48h;
+      const expiresAt = new Date(Math.min(plus48h, deadlineMs)).toISOString();
+
+      const reservedInvitations: TeamRequest[] = validKnownUserIds.map((memberUid, idx) => ({
+        requestId: `req_res_${nowMs}_${idx}_${Math.random().toString(36).slice(2, 5)}`,
+        requestType: 'INVITATION',
+        courseId: input.courseId,
+        teamId,
+        senderId: uid,
+        recipientId: memberUid,
+        candidateUserId: memberUid,
+        proposedRoles: input.openRoles.slice(0, 1),
+        contributedSkillIds: [],
+        message: `組長在登記已有組別「${input.teamName.trim()}」時邀請你入組，已為你保留名額 48 小時！`,
+        matchScoreSnapshot: null,
+        status: 'PENDING',
+        isReadByRecipient: false,
+        isReadBySender: true,
+        createdAt: now,
+        expiresAt,
+        isReservedPreMember: true,
+      }));
+
       const newTeam: Team = {
         teamId,
         courseId: input.courseId,
@@ -923,7 +1105,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         collaborationNormsEn: input.collaborationNorms.trim(),
         recruitingStatus: 'RECRUITING',
         projectStatus: 'ACTIVE',
-        pendingRegisteredMembers: input.mode === 'existing' ? input.pendingRegisteredMembers : [],
+        pendingRegisteredMembers: resolvedPendingMembers,
         createdAt: now,
       };
 
@@ -949,6 +1131,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             ? { ...e, currentTeamId: teamId, openToInvitations: false }
             : e
         ),
+        requests: [...reservedInvitations, ...prev.requests],
         conversations: {
           ...prev.conversations,
           [convId]: {
@@ -963,7 +1146,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           ...prev.messages,
           [convId]: [
             {
-              messageId: `msg_${Date.now()}`,
+              messageId: `msg_${nowMs}`,
               conversationId: convId,
               senderId: 'system',
               messageType: 'system',
@@ -975,14 +1158,20 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         },
       }));
 
+      reservedInvitations.forEach((req) => {
+        scheduleRequestAutoReplyRef.current(req.requestId);
+      });
+
       return { ok: true, data: newTeam };
     },
-    [db.currentUserId, db.memberships]
+    [db.currentUserId, db.memberships, db.users, db.profiles, db.courses]
   );
 
   // =========================================================================
   // REQUESTS & ATOMIC MATCH ACCEPTANCE (MODULES D & E)
   // =========================================================================
+  const scheduleRequestAutoReplyRef = useRef<(requestId: string) => void>(() => {});
+
   const scheduleRequestAutoReply = useCallback(
     (requestId: string) => {
       const existingTimer = autoReplyTimersRef.current.get(requestId);
@@ -999,10 +1188,24 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         const team = latest.teams[req.teamId];
         if (!team) return;
 
+        const nowMs = Date.now();
+        const nowIso = new Date(nowMs).toISOString();
+
         const confirmedCount = latest.memberships.filter(
           (m) => m.teamId === team.teamId && m.membershipStatus === 'CONFIRMED'
         ).length;
+        const activeReservedCount = latest.requests.filter(
+          (r) =>
+            r.teamId === team.teamId &&
+            r.isReservedPreMember === true &&
+            r.status === 'PENDING' &&
+            r.requestId !== requestId &&
+            new Date(r.expiresAt).getTime() > nowMs
+        ).length;
+
         const teamIsFull = confirmedCount >= team.capacity || team.recruitingStatus === 'FULL';
+        const blockedByReservedSeat =
+          !req.isReservedPreMember && !teamIsFull && confirmedCount + activeReservedCount >= team.capacity;
         const studentAlreadyJoined = latest.memberships.some(
           (m) =>
             m.courseId === req.courseId &&
@@ -1012,17 +1215,37 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
         const acceptProbability =
           req.matchScoreSnapshot !== null && req.matchScoreSnapshot >= 85 ? 0.65 : 0.55;
-        const shouldAccept = !teamIsFull && !studentAlreadyJoined && Math.random() < acceptProbability;
-        const nowMs = Date.now();
-        const nowIso = new Date(nowMs).toISOString();
+        const wantsToAccept =
+          !teamIsFull &&
+          !studentAlreadyJoined &&
+          (req.isReservedPreMember ? true : Math.random() < acceptProbability);
 
-        if (shouldAccept) {
+        // If candidate wants to join but only 48h reserved seats remain, keep request PENDING
+        // so it can be accepted if the reserved known teammate declines or times out after 48h.
+        if (wantsToAccept && blockedByReservedSeat) {
+          const candidateAnon =
+            latest.profiles[req.candidateUserId]?.anonymousId ||
+            latest.users[req.candidateUserId]?.anonymousId ||
+            'Candidate';
+          pushToast(
+            tRef.current('request.autoReplyWaitingReservedSlot', {
+              name: candidateAnon,
+              teamName: team.teamName,
+            }),
+            'info'
+          );
+          return;
+        }
+
+        if (wantsToAccept) {
           const candidateUser = latest.users[req.candidateUserId];
           const candidateProfile = latest.profiles[req.candidateUserId];
           const candidateDisplayName =
             candidateUser?.fullName || candidateProfile?.anonymousId || 'Teammate';
           const teamConvId = `conv_${team.teamId}`;
           const directConvId = `conv_direct_${team.teamId}_${req.candidateUserId}`;
+
+          let blockedInsideUpdater = false;
 
           setDb((prev) => {
             const currentReq = prev.requests.find((r) => r.requestId === requestId);
@@ -1032,6 +1255,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
             const prevConfirmed = prev.memberships.filter(
               (m) => m.teamId === currentTeam.teamId && m.membershipStatus === 'CONFIRMED'
+            ).length;
+            const prevActiveReserved = prev.requests.filter(
+              (r) =>
+                r.teamId === currentTeam.teamId &&
+                r.isReservedPreMember === true &&
+                r.status === 'PENDING' &&
+                r.requestId !== requestId &&
+                new Date(r.expiresAt).getTime() > nowMs
             ).length;
             const alreadyIn = prev.memberships.some(
               (m) =>
@@ -1049,6 +1280,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
                 ),
               };
             }
+            if (!currentReq.isReservedPreMember && prevConfirmed + prevActiveReserved >= currentTeam.capacity) {
+              blockedInsideUpdater = true;
+              return prev;
+            }
 
             const willBeFull = prevConfirmed + 1 >= currentTeam.capacity;
 
@@ -1057,6 +1292,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
               [currentTeam.teamId]: {
                 ...currentTeam,
                 recruitingStatus: willBeFull ? ('FULL' as const) : currentTeam.recruitingStatus,
+                pendingRegisteredMembers: willBeFull
+                  ? []
+                  : currentTeam.pendingRegisteredMembers.filter(
+                      (pm) => pm.candidateId !== currentReq.candidateUserId
+                    ),
               },
             };
 
@@ -1165,6 +1405,21 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             };
           });
 
+          if (blockedInsideUpdater) {
+            const candidateAnon =
+              latest.profiles[req.candidateUserId]?.anonymousId ||
+              latest.users[req.candidateUserId]?.anonymousId ||
+              'Candidate';
+            pushToast(
+              tRef.current('request.autoReplyWaitingReservedSlot', {
+                name: candidateAnon,
+                teamName: team.teamName,
+              }),
+              'info'
+            );
+            return;
+          }
+
           if (req.requestType === 'APPLICATION') {
             pushToast(
               tRef.current('request.autoReplyApplicationAccepted', { teamName: team.teamName }),
@@ -1218,6 +1473,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     [pushToast]
   );
 
+  scheduleRequestAutoReplyRef.current = scheduleRequestAutoReply;
+
   const sendInvitation = useCallback(
     (input: {
       courseId: string;
@@ -1231,6 +1488,19 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       if (!uid) return { ok: false };
       const team = db.teams[input.teamId];
       if (!team) return { ok: false };
+
+      // Only the team leader can invite teammates
+      if (team.leaderId !== uid) {
+        return { ok: false, errorKey: 'request.errorLeaderOnly' };
+      }
+
+      // Cannot invite once the team is already full
+      const confirmedCount = db.memberships.filter(
+        (m) => m.teamId === team.teamId && m.membershipStatus === 'CONFIRMED'
+      ).length;
+      if (confirmedCount >= team.capacity || team.recruitingStatus === 'FULL') {
+        return { ok: false, errorKey: 'request.errorTeamFull' };
+      }
 
       // Prevent duplicate pending or previously declined invitation
       const dup = db.requests.find(
@@ -1270,7 +1540,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       scheduleRequestAutoReply(req.requestId);
       return { ok: true, data: req };
     },
-    [db.currentUserId, db.teams, db.requests, db.courses, scheduleRequestAutoReply]
+    [db.currentUserId, db.teams, db.memberships, db.requests, db.courses, scheduleRequestAutoReply]
   );
 
   const sendApplication = useCallback(
@@ -1348,7 +1618,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         return { ok: false, errorKey: 'request.errorExpired' };
       }
       const nowMs = Date.now();
-      if (new Date(req.expiresAt).getTime() < nowMs) {
+      if (new Date(req.expiresAt).getTime() <= nowMs) {
         setDb((prev) => ({
           ...prev,
           requests: prev.requests.map((r) => (r.requestId === requestId ? { ...r, status: 'EXPIRED' } : r)),
@@ -1368,6 +1638,19 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           requests: prev.requests.map((r) => (r.requestId === requestId ? { ...r, status: 'TEAM_FULL' } : r)),
         }));
         return { ok: false, errorKey: 'request.errorTeamFull' };
+      }
+
+      // Enforce 48h reserved-seat cap for non-reserved new members (first-come first-served)
+      const activeReservedCount = db.requests.filter(
+        (r) =>
+          r.teamId === team.teamId &&
+          r.isReservedPreMember === true &&
+          r.status === 'PENDING' &&
+          r.requestId !== requestId &&
+          new Date(r.expiresAt).getTime() > nowMs
+      ).length;
+      if (!req.isReservedPreMember && confirmedCount + activeReservedCount >= team.capacity) {
+        return { ok: false, errorKey: 'request.errorReservedSlotFull' };
       }
 
       const studentAlreadyJoined = db.memberships.some(
@@ -1396,6 +1679,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           [team.teamId]: {
             ...prev.teams[team.teamId],
             recruitingStatus: willBeFull ? ('FULL' as const) : prev.teams[team.teamId].recruitingStatus,
+            pendingRegisteredMembers: willBeFull
+              ? []
+              : prev.teams[team.teamId].pendingRegisteredMembers.filter(
+                  (pm) => pm.candidateId !== req.candidateUserId
+                ),
           },
         };
 
@@ -1509,8 +1797,22 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const declineRequest = useCallback((requestId: string): ActionResult => {
     const nowIso = new Date().toISOString();
     setDb((prev) => {
+      const target = prev.requests.find((r) => r.requestId === requestId && r.status === 'PENDING');
+      const nextTeams =
+        target?.isReservedPreMember && prev.teams[target.teamId]
+          ? {
+              ...prev.teams,
+              [target.teamId]: {
+                ...prev.teams[target.teamId],
+                pendingRegisteredMembers: prev.teams[target.teamId].pendingRegisteredMembers.filter(
+                  (pm) => pm.candidateId !== target.candidateUserId
+                ),
+              },
+            }
+          : prev.teams;
       return {
         ...prev,
+        teams: nextTeams,
         requests: prev.requests.map((r) =>
           r.requestId === requestId && r.status === 'PENDING'
             ? { ...r, status: 'DECLINED', isReadByRecipient: true, isReadBySender: false, respondedAt: nowIso }
@@ -1529,8 +1831,22 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
     const nowIso = new Date().toISOString();
     setDb((prev) => {
+      const target = prev.requests.find((r) => r.requestId === requestId && r.status === 'PENDING');
+      const nextTeams =
+        target?.isReservedPreMember && prev.teams[target.teamId]
+          ? {
+              ...prev.teams,
+              [target.teamId]: {
+                ...prev.teams[target.teamId],
+                pendingRegisteredMembers: prev.teams[target.teamId].pendingRegisteredMembers.filter(
+                  (pm) => pm.candidateId !== target.candidateUserId
+                ),
+              },
+            }
+          : prev.teams;
       return {
         ...prev,
+        teams: nextTeams,
         requests: prev.requests.map((r) =>
           r.requestId === requestId && r.status === 'PENDING'
             ? { ...r, status: 'WITHDRAWN', respondedAt: nowIso }
@@ -1569,23 +1885,22 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     if (!uid) return { ok: false };
     const team = db.teams[teamId];
     if (!team) return { ok: false };
+
+    // Team leaders are not allowed to leave the team
+    if (team.leaderId === uid) {
+      return { ok: false, errorKey: 'teams.leaderCannotLeave' };
+    }
+
     const nowIso = new Date().toISOString();
 
     setDb((prev) => {
       const remainingMembers = prev.memberships.filter(
         (m) => m.teamId === teamId && m.membershipStatus === 'CONFIRMED' && m.userId !== uid
       );
-      const nextLeaderId =
-        team.leaderId === uid && remainingMembers.length > 0
-          ? remainingMembers[0].userId
-          : team.leaderId;
 
       const nextMemberships = prev.memberships.map((m) => {
         if (m.teamId === teamId && m.userId === uid && m.membershipStatus === 'CONFIRMED') {
           return { ...m, membershipStatus: 'LEFT' as const, isLeader: false, leftAt: nowIso };
-        }
-        if (m.teamId === teamId && m.userId === nextLeaderId && m.membershipStatus === 'CONFIRMED') {
-          return { ...m, isLeader: true };
         }
         return m;
       });
@@ -1594,7 +1909,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         ...prev.teams,
         [teamId]: {
           ...prev.teams[teamId],
-          leaderId: nextLeaderId,
           recruitingStatus: remainingMembers.length === 0 ? ('CLOSED' as const) : ('RECRUITING' as const),
           projectStatus: remainingMembers.length === 0 ? ('DISBANDED' as const) : prev.teams[teamId].projectStatus,
         },
@@ -1606,7 +1920,25 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           : e
       );
 
-      return { ...prev, memberships: nextMemberships, teams: nextTeams, enrollments: nextEnrollments };
+      const teamConvId = `conv_${teamId}`;
+      const existingConv = prev.conversations[teamConvId];
+      const nextConversations = existingConv
+        ? {
+            ...prev.conversations,
+            [teamConvId]: {
+              ...existingConv,
+              participantIds: existingConv.participantIds.filter((pid) => pid !== uid),
+            },
+          }
+        : prev.conversations;
+
+      return {
+        ...prev,
+        memberships: nextMemberships,
+        teams: nextTeams,
+        enrollments: nextEnrollments,
+        conversations: nextConversations,
+      };
     });
     return { ok: true };
   }, [db.currentUserId, db.teams]);
@@ -3389,6 +3721,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     getConfirmedMembers,
     getUserEnrollment,
     getUserTeamInCourse,
+    findUserByMemberId,
+    getTeamSeatStatus,
     loginWithEmail,
     registerAccount,
     verifyCurrentUserEmailDemo,

@@ -4,8 +4,10 @@ import {
   ArrowDownLeft,
   ArrowUpRight,
   Award,
+  Check,
   Coffee,
   Coins,
+  Copy,
   Download,
   ExternalLink,
   Gift,
@@ -15,7 +17,7 @@ import {
   Sparkles,
   Wrench,
 } from 'lucide-react';
-import { useApp } from '../context/AppContext';
+import { getUserMemberCode, useApp } from '../context/AppContext';
 import { useI18n } from '../i18n/I18nContext';
 import { DISC_ARCHETYPES } from '../data/discQuestions';
 import {
@@ -53,11 +55,27 @@ export const ProfileHubPage: React.FC = () => {
   const [perksOpen, setPerksOpen] = useState(false);
   const [perksInitialTab, setPerksInitialTab] = useState<'vouchers' | 'store'>('vouchers');
   const [topUpOpen, setTopUpOpen] = useState(false);
+  const [idCopied, setIdCopied] = useState(false);
 
   if (!currentUser || !currentProfile) return null;
 
+  const memberCode = getUserMemberCode(currentUser);
   const myPassports = Object.values(db.passports).filter((p) => p.userId === currentUser.userId);
   const discMeta = currentProfile.primaryDISC ? DISC_ARCHETYPES[currentProfile.primaryDISC] : null;
+
+  const handleCopyMemberId = () => {
+    if (navigator.clipboard?.writeText) {
+      navigator.clipboard.writeText(memberCode).catch(() => {});
+    }
+    setIdCopied(true);
+    pushToast(
+      lang === 'zh-TW'
+        ? `已複製組員 ID：${memberCode}`
+        : `Copied Member ID: ${memberCode}`,
+      'success'
+    );
+    setTimeout(() => setIdCopied(false), 2000);
+  };
 
   const handleExportJson = () => {
     const payload = {
@@ -89,7 +107,36 @@ export const ProfileHubPage: React.FC = () => {
       <PageHeader title={t('profile.hubTitle')} rightSlot={<LanguageSwitcher compact />} />
 
       {/* Identity Header Card */}
-      <Card className="bg-gradient-to-br from-[#FAE8E8]/55 to-white">
+      <Card className="bg-gradient-to-br from-[#FAE8E8]/55 to-white space-y-4">
+        {/* Top Member ID Banner */}
+        <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 rounded-2xl bg-white/90 border border-[#F08B8B]/40">
+          <div className="flex flex-wrap items-center gap-2 min-w-0">
+            <span className="text-[12px] font-bold text-[#6E665E]">
+              {lang === 'zh-TW' ? '我的組員 ID' : 'My Member ID'}
+            </span>
+            <span className="px-2.5 py-0.5 rounded-lg bg-[#FAE8E8] text-[#C05252] text-[14px] font-extrabold tracking-wider tabular-nums">
+              {memberCode}
+            </span>
+            <span className="text-[11px] text-[#736B63]">
+              {lang === 'zh-TW'
+                ? '（登記已有組別時提供給組長輸入）'
+                : '(Share with your leader when registering an existing team)'}
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={handleCopyMemberId}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#FAF7F2] hover:bg-[#FAE8E8] border border-[#E8E2D8] text-[12px] font-bold text-[#1E1917] transition-colors cursor-pointer shrink-0"
+          >
+            {idCopied ? (
+              <Check className="w-3.5 h-3.5 text-[#33994D]" />
+            ) : (
+              <Copy className="w-3.5 h-3.5 text-[#C05252]" />
+            )}
+            <span>{idCopied ? (lang === 'zh-TW' ? '已複製' : 'Copied') : lang === 'zh-TW' ? '複製 ID' : 'Copy ID'}</span>
+          </button>
+        </div>
+
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-center gap-4">
             <MascotAvatar type={currentProfile.primaryDISC} size="lg" />

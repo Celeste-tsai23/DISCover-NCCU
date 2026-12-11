@@ -62,17 +62,17 @@ export const TopUpDPModal: React.FC<TopUpDPModalProps> = ({
     <Modal open={open} onClose={onClose} title={t('dp.topUpTitle')} maxWidthClass="max-w-md">
       <div className="space-y-4">
         {/* Current balance + exchange rate banner */}
-        <div className="bg-[#FAF7F2] border border-[#E6DFD3] rounded-2xl p-4 flex items-center justify-between gap-3">
-          <div>
-            <p className="text-xs text-[#6B655E]">{t('dp.currentBalance')}</p>
-            <p className="text-2xl font-extrabold text-[#2B2623] tabular-nums flex items-center gap-1.5 mt-0.5">
+        <div className="bg-[#FAF7F2] border border-[#E6DFD3] rounded-2xl p-4 space-y-2.5">
+          <div className="flex items-center justify-between gap-3">
+            <p className="text-xs font-semibold text-[#6B655E]">{t('dp.currentBalance')}</p>
+            <p className="text-2xl font-extrabold text-[#2B2623] tabular-nums flex items-center gap-1.5">
               <Coins className="w-5 h-5 text-[#C87A14]" />
               {currentUser?.points ?? 0} DP
             </p>
           </div>
-          <span className="text-[11px] font-bold text-[#9A5B0C] bg-[#FBF2DF] border border-[#F2DCAD] px-2.5 py-1.5 rounded-xl text-right leading-tight">
+          <div className="w-full text-[12px] font-bold text-[#9A5B0C] bg-[#FBF2DF] border border-[#F2DCAD] px-3 py-1.5 rounded-xl text-center leading-snug whitespace-nowrap overflow-x-auto">
             {t('dp.topUpRateBadge')}
-          </span>
+          </div>
         </div>
 
         <p className="text-xs text-[#6B655E] leading-relaxed">{t('dp.topUpSubtitle')}</p>

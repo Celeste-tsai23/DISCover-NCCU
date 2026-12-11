@@ -230,6 +230,11 @@ export const RequestsPage: React.FC = () => {
                         <span className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full ${statusMeta.cls}`}>
                           {statusMeta.label}
                         </span>
+                        {req.isReservedPreMember && (
+                          <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-[#FCF0E5] text-[#B7561F] border border-[#F2C9A0]">
+                            {t('request.reservedPreMemberBadge')}
+                          </span>
+                        )}
                       </div>
                       <h3 className="text-[17px] font-bold text-[#1E1917] mt-1.5">
                         {isLeaderPerspective
