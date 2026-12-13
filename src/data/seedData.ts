@@ -787,7 +787,7 @@ export function createInitialSeedDatabase(): DemoDatabase {
       isReadByRecipient: false,
       isReadBySender: true,
       createdAt: hoursFromNow(-3),
-      expiresAt: hoursFromNow(45),
+      expiresAt: hoursFromNow(21),
     },
     {
       requestId: 'req_init_2',
@@ -805,7 +805,7 @@ export function createInitialSeedDatabase(): DemoDatabase {
       isReadByRecipient: false,
       isReadBySender: true,
       createdAt: hoursFromNow(-5),
-      expiresAt: hoursFromNow(43),
+      expiresAt: hoursFromNow(19),
     },
   ];
 

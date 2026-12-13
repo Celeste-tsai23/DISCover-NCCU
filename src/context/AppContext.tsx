@@ -1060,9 +1060,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           : [];
 
       const course = db.courses[input.courseId];
-      const plus48h = nowMs + 48 * 3600 * 1000;
-      const deadlineMs = course ? new Date(course.teamingDeadline).getTime() : plus48h;
-      const expiresAt = new Date(Math.min(plus48h, deadlineMs)).toISOString();
+      const plus24h = nowMs + 24 * 3600 * 1000;
+      const deadlineMs = course ? new Date(course.teamingDeadline).getTime() : plus24h;
+      const expiresAt = new Date(Math.min(plus24h, deadlineMs)).toISOString();
 
       const reservedInvitations: TeamRequest[] = validKnownUserIds.map((memberUid, idx) => ({
         requestId: `req_res_${nowMs}_${idx}_${Math.random().toString(36).slice(2, 5)}`,
@@ -1074,7 +1074,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         candidateUserId: memberUid,
         proposedRoles: input.openRoles.slice(0, 1),
         contributedSkillIds: [],
-        message: `組長在登記已有組別「${input.teamName.trim()}」時邀請你入組，已為你保留名額 48 小時！`,
+        message: `組長在登記已有組別「${input.teamName.trim()}」時邀請你入組，已為你保留名額 24 小時！`,
         matchScoreSnapshot: null,
         status: 'PENDING',
         isReadByRecipient: false,
@@ -1513,9 +1513,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
       const course = db.courses[input.courseId];
       const now = Date.now();
-      const plus48h = now + 48 * 3600 * 1000;
-      const deadlineMs = course ? new Date(course.teamingDeadline).getTime() : plus48h;
-      const expiresAt = new Date(Math.min(plus48h, deadlineMs)).toISOString();
+      const plus24h = now + 24 * 3600 * 1000;
+      const deadlineMs = course ? new Date(course.teamingDeadline).getTime() : plus24h;
+      const expiresAt = new Date(Math.min(plus24h, deadlineMs)).toISOString();
 
       const req: TeamRequest = {
         requestId: `req_${now}_${Math.random().toString(36).slice(2, 6)}`,
@@ -1581,9 +1581,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
       const course = db.courses[input.courseId];
       const now = Date.now();
-      const plus48h = now + 48 * 3600 * 1000;
-      const deadlineMs = course ? new Date(course.teamingDeadline).getTime() : plus48h;
-      const expiresAt = new Date(Math.min(plus48h, deadlineMs)).toISOString();
+      const plus24h = now + 24 * 3600 * 1000;
+      const deadlineMs = course ? new Date(course.teamingDeadline).getTime() : plus24h;
+      const expiresAt = new Date(Math.min(plus24h, deadlineMs)).toISOString();
 
       const req: TeamRequest = {
         requestId: `req_${now}_${Math.random().toString(36).slice(2, 6)}`,
