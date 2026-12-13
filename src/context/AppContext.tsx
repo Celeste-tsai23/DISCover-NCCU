@@ -1466,7 +1466,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             );
           }
         }
-      }, 10000);
+      }, 5000);
 
       autoReplyTimersRef.current.set(requestId, timerId);
     },
