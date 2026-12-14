@@ -32,8 +32,8 @@ export const LoginPage: React.FC = () => {
   const { loginWithEmail } = useApp();
   const { t } = useI18n();
 
-  const [email, setEmail] = useState('111306082@nccu.edu.tw');
-  const [password, setPassword] = useState('nccu2026demo');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [remember, setRemember] = useState(true);
   const [error, setError] = useState('');
